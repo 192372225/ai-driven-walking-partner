@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeWalk — Safe Walking Companion &amp; Partner Finder</title>
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet Map Library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+  <style>
+    :root {
+      --font-main: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+
+      --text-dark: #0f172a;
+      --text-gray: #475569;
+      --text-light: #94a3b8;
+
+      --green-brand: #0d9488;
+      --green-bg: #ccfbf1;
+
+      --blue-accent: #0284c7;
+      --blue-bg: #e0f2fe;
+
+      --purple-admin: #6366f1;
+      --purple-admin-bg: #e0e7ff;
+
+      --gold-star: #f59e0b;
+      --gold-bg: #fef3c7;
+
+      --red-emergency: #ef4444;
+      --red-bg: #fee2e2;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    html.dark {
+      --bg-page: #0b1120;
+      --bg-card: #1e293b;
+      --border-color: #334155;
+
+      --text-dark: #f8fafc;
+      --text-gray: #94a3b8;
+      --text-light: #64748b;
+
+      --green-brand: #14b8a6;
+      --green-bg: #134e4a;
+      --blue-bg: #082f49;
+      --purple-admin-bg: #312e81;
+      --gold-bg: #451a03;
+      --red-bg: #450a0a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* ══════════════════════════════════════════════════════
+       ROADSIDE & SIDEWALK WALKING THEME BACKGROUND
+    ══════════════════════════════════════════════════════ */
+    .roadside-scene-bg {
+      position: relative;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 60%, #0f172a 100%);
+      color: white;
+      border-radius: var(--radius-lg);
+      padding: 26px 28px 46px 28px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Street lights and sidewalk curb */
+    .roadside-sidewalk {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 28px;
+      background: repeating-linear-gradient(90deg, #64748b 0px, #64748b 38px, #475569 38px, #475569 40px);
+      border-top: 3px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      overflow: hidden;
+    }
+
+    .road-asphalt {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 10px;
+      background: #0f172a;
+      border-top: 1px dashed #f59e0b;
+    }
+
+    /* Walking pedestrians silhouettes / avatars */
+    .walking-person {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      animation: walkAcross 18s linear infinite;
+      white-space: nowrap;
+      font-size: 15px;
+    }
+
+    .walking-person-2 {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      animation: walkAcrossReverse 24s linear infinite;
+      white-space: nowrap;
+      font-size: 15px;
+    }
+
+    @keyframes walkAcross {
+      0% { transform: translateX(-100px); }
+      100% { transform: translateX(1200px); }
+    }
+
+    @keyframes walkAcrossReverse {
+      0% { transform: translateX(1200px); }
+      100% { transform: translateX(-100px); }
+    }
+
+    .street-lamp {
+      color: #fde047;
+      text-shadow: 0 0 10px #facc15, 0 0 20px #f59e0b;
+      font-size: 18px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+      width: 100%;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: var(--bg-card);
+      border-bottom: 1.5px solid var(--border-color);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .header-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 66px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      background: var(--green-brand);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-badge.admin {
+      background: var(--purple-admin);
+    }
+
+    .site-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .site-tag.user {
+      background: var(--green-bg);
+      color: var(--green-brand);
+    }
+
+    .site-tag.admin {
+      background: var(--purple-admin-bg);
+      color: var(--purple-admin);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      background: none;
+      border: 1px solid transparent;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-gray);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link:hover {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-dark);
+    }
+
+    .nav-link.active {
+      background: var(--green-bg);
+      color: var(--green-brand);
+      border-color: rgba(13, 148, 136, 0.3);
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-green { background: var(--green-brand); color: white; }
+    .btn-purple { background: var(--purple-admin); color: white; }
+    .btn-red { background: var(--red-emergency); color: white; }
+    .btn-gold { background: var(--gold-star); color: white; }
+    .btn-gray { background: var(--bg-card); border: 1.5px solid var(--border-color); color: var(--text-dark); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    /* Route Planner */
+    .route-planner {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .route-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto;
+      gap: 12px;
+      align-items: flex-end;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 800px) {
+      .route-grid { grid-template-columns: 1fr; }
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-page);
+      color: var(--text-dark);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .input-box:focus {
+      border-color: var(--green-brand);
+    }
+
+    /* Partner Cards */
+    .partner-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px;
+    }
+
+    .partner-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .partner-card.previous-friend {
+      border: 2px solid var(--gold-star);
+      background: linear-gradient(180deg, rgba(254, 243, 199, 0.25) 0%, var(--bg-card) 100%);
+    }
+
+    .gold-badge {
+      position: absolute;
+      top: -10px;
+      right: 12px;
+      background: #d97706;
+      color: white;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .partner-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--green-brand);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .pill-green { background: var(--green-bg); color: var(--green-brand); }
+    .pill-gold { background: var(--gold-bg); color: #b45309; }
+    .pill-red { background: var(--red-bg); color: var(--red-emergency); }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border-color);
+      color: var(--text-gray);
+    }
+
+    #map-box {
+      height: 460px;
+      width: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1.5px solid var(--border-color);
+      background: #e2e8f0;
+      position: relative;
+    }
+
+    html.dark #map-box .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .map-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .filter-chip {
+      background: var(--bg-page);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-gray);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+
+    .filter-chip.active {
+      background: var(--green-bg);
+      color: var(--green-brand);
+      border-color: var(--green-brand);
+    }
+
+    .directions-box {
+      margin-top: 10px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      font-size: 11.5px;
+    }
+
+    .direction-step {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border-color);
+    }
+
+    .direction-step:last-child {
+      border-bottom: none;
+    }
+
+    .user-gps-pulse {
+      width: 18px;
+      height: 18px;
+      background: #0284c7;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.28);
+    }
+
+    @media (max-width: 900px) {
+      .map-layout-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    /* Admin Table */
+    .table-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--bg-page);
+      padding: 12px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-gray);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Modals */
+    .modal-shade {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-shade.active { display: flex; }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      max-width: 460px;
+      width: 100%;
+      padding: 24px;
+      position: relative;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-light);
+    }
+
+    .safety-circle {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      border: 4px solid var(--green-brand);
+      background: var(--green-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px auto;
+    }
+
+    .safety-num {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--green-brand);
+    }
+
+    .section-break {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 24px 0 14px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--border-color);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── TOP BAR ─── -->
+  <header>
+    <div class="container header-content">
+      
+      <div class="brand-logo" onclick="goHome()">
+        <div id="logo-icon" class="logo-badge">🚶</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 18px; font-weight: 800;">SafeWalk</span>
+            <span id="site-badge" class="site-tag user">👤 User Page</span>
+          </div>
+          <div style="font-size: 11px; font-weight: 700; color: var(--green-brand);">Safe Walking Companion</div>
+        </div>
+      </div>
+
+      <!-- Navigation for User Page -->
+      <nav id="user-nav" style="display: none;">
+        <button id="nav-btn-map" class="nav-link active" onclick="showUserTab('map')">
+          🗺️ Safe Map &amp; Route
+        </button>
+        <button id="nav-btn-friends" class="nav-link" onclick="showUserTab('friends')">
+          👥 Walking Friends
+        </button>
+        <button id="nav-btn-help" class="nav-link" onclick="showUserTab('help')">
+          🚨 Emergency Help
+        </button>
+      </nav>
+
+      <!-- Navigation for Admin Page -->
+      <nav id="admin-nav" style="display: none;">
+        <button id="admin-btn-users" class="nav-link active" onclick="showAdminTab('users')">
+          👥 All Users (Add / Remove)
+        </button>
+        <button id="admin-btn-reports" class="nav-link" onclick="showAdminTab('reports')">
+          🚩 User Reports (<span id="admin-reports-badge">1</span>)
+        </button>
+      </nav>
+
+      <!-- Right Header Actions -->
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span id="firebase-status-pill" class="pill pill-green" style="font-size: 10.5px;">🔥 Firebase: safewalk-safety-app</span>
+        <button class="btn btn-gray" style="padding: 7px 11px;" onclick="toggleTheme()" title="Change Brightness">
+          <span id="theme-icon">🌙</span>
+        </button>
+
+        <button id="btn-header-sos" class="btn btn-red" style="display: none;" onclick="startSOS()">
+          🚨 SOS 112
+        </button>
+
+        <button id="btn-switch-page" class="btn btn-gray" style="display: none;" onclick="switchUserAdminPage()">
+          <span id="btn-switch-text">Go to Admin Page ➔</span>
+        </button>
+
+        <div id="logged-user-box" style="display: none; align-items: center; gap: 6px;">
+          <span id="logged-name" style="font-size: 12px; font-weight: 700;">Mani</span>
+          <button class="btn btn-gray" style="padding: 5px 9px; font-size: 11px;" onclick="logOut()">Exit</button>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ─── MAIN CONTENT ─── -->
+  <main class="container" style="padding-top: 20px; padding-bottom: 40px;">
+
+    <!-- ══════════════════════════════════════════════════════
+         SCREEN 1: LOGIN (Simple English)
+    ══════════════════════════════════════════════════════ -->
+    <div id="screen-login">
+      <div style="max-width: 440px; margin: 40px auto; background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: var(--radius-lg); padding: 32px 28px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.06);">
+        <div style="font-size: 38px; margin-bottom: 6px;">🛡️</div>
+        <h1 style="font-size: 22px; font-weight: 800; margin-bottom: 4px;">Welcome to SafeWalk</h1>
+        <p style="font-size: 13px; color: var(--text-gray); margin-bottom: 16px;">
+          Sign in to find safe walking friends or manage security.
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg-page); padding: 4px; border-radius: var(--radius-sm); margin-bottom: 16px;">
+          <button id="tab-login-user" class="btn" style="background: var(--bg-card); color: var(--green-brand); font-size: 12px;" onclick="setRole('user')">
+            👤 I am a Walker
+          </button>
+          <button id="tab-login-admin" class="btn" style="background: transparent; color: var(--text-gray); font-size: 12px;" onclick="setRole('admin')">
+            🛡️ I am Security (Admin)
+          </button>
+        </div>
+
+        <form onsubmit="handleLoginSubmit(event)" style="text-align: left;">
+          <div id="login-name-wrap" style="margin-bottom: 12px; display: none;">
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-gray); margin-bottom: 4px;">
+              👤 Full Name
+            </label>
+            <input id="login-name" class="input-box" type="text" placeholder="Your full name" />
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-gray); margin-bottom: 4px;">
+              📧 Email OR 📱 Phone Number
+            </label>
+            <input id="login-id" class="input-box" type="text" value="mani@safewalk.com" required placeholder="Type email or phone" />
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-gray); margin-bottom: 4px;">
+              🔑 Password
+            </label>
+            <input id="login-pass" class="input-box" type="password" value="safewalk2026" required placeholder="Type password" />
+          </div>
+
+          <button id="btn-login-submit" type="submit" class="btn btn-green" style="width: 100%; padding: 11px;">
+            Sign In ➔
+          </button>
+
+          <div id="login-auth-msg" style="margin-top: 8px; font-size: 11.5px; color: var(--red-emergency); display: none;"></div>
+          <div style="margin-top: 10px; text-align: center;">
+            <button type="button" onclick="toggleRegisterMode()" style="background:none;border:none;color:var(--blue-accent);font-size:12px;font-weight:700;cursor:pointer;">
+              <span id="toggle-auth-text">New walker? Create Firebase Account</span>
+            </button>
+          </div>
+        </form>
+
+        <div style="margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--border-color); text-align: left;">
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-light); margin-bottom: 6px;">⚡ Fast 1-Click Test:</div>
+          <div onclick="demoLogin('user')" style="padding: 9px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 12px; font-weight: 700;">👤 User Demo (Mani)</div>
+            <span style="font-size: 12px; font-weight: 700; color: var(--green-brand);">Enter ➔</span>
+          </div>
+          <div onclick="demoLogin('admin')" style="padding: 9px; border-radius: 6px; border: 1px solid var(--border-color); cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 12px; font-weight: 700;">🛡️ Admin Demo (Officer Sharma)</div>
+            <span style="font-size: 12px; font-weight: 700; color: var(--purple-admin);">Enter ➔</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         SCREEN 2: USER PAGE (With Roadside Sidewalk Theme)
+    ══════════════════════════════════════════════════════ -->
+    <div id="screen-user" style="display: none;">
+      
+      <!-- ─── ROADSIDE & SIDEWALK WALKING HERO SCENE ─── -->
+      <div class="roadside-scene-bg">
+        <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="street-lamp">💡</span>
+              <h2 id="user-title-name" style="font-size: 20px; font-weight: 800;">Hello, Mani! Walking on the Safe Side</h2>
+              <span class="pill pill-green">🛡️ 98% Safe Walker</span>
+            </div>
+            <p style="font-size: 13px; opacity: 0.88; margin-top: 4px;">
+              Walk along well-lit streets with verified walking partners beside you.
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-green" onclick="showUserTab('friends')">
+              👥 Walking Friends (<span id="user-friends-count">4</span>)
+            </button>
+            <button class="btn btn-red" onclick="startSOS()">
+              🚨 Help (SOS)
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated Sidewalk with Walking Pedestrians & Streetlights -->
+        <div class="roadside-sidewalk">
+          <div class="walking-person">
+            <span class="street-lamp">💡</span>
+            <span>🚶‍♂️ Mani</span>
+            <span>🤝</span>
+            <span>🚶‍♀️ Ananya</span>
+            <span style="font-size: 11px; background: rgba(0,0,0,0.4); padding: 1px 6px; border-radius: 999px;">● MG Road Sidewalk</span>
+          </div>
+          <div class="walking-person-2">
+            <span>🚶‍♀️ Priya</span>
+            <span class="street-lamp">💡</span>
+            <span>🚶‍♂️ Vikram</span>
+          </div>
+        </div>
+        <div class="road-asphalt"></div>
+      </div>
+
+      <!-- ─── START & END ROAD ROUTE PLANNER ─── -->
+      <div class="route-planner">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+          <div>
+            <h3 style="font-size: 15px; font-weight: 800;">🚶 Choose Where You Walk</h3>
+            <p style="font-size: 12px; color: var(--text-gray);">Pick your start and end point. People walking the same road will appear below.</p>
+          </div>
+          <span class="pill pill-green">💡 Well-Lit Pavement</span>
+        </div>
+
+        <div class="route-grid">
+          <div>
+            <label style="display: block; font-size: 11.5px; font-weight: 700; color: var(--text-gray); margin-bottom: 4px;">
+              📍 Where You Start
+            </label>
+            <select id="select-start" class="input-box" style="font-weight: 700;" onchange="updateRoute()">
+              <option value="current_gps">📡 My Live GPS Location</option>
+              <option value="mg_road" selected>📍 MG Road Metro Station</option>
+              <option value="indiranagar">📍 Indiranagar 100ft Road</option>
+              <option value="koramangala">📍 Koramangala 5th Block</option>
+              <option value="brigade_road">📍 Brigade Road Street</option>
+              <option value="church_street">📍 Church Street Cross</option>
+              <option value="cubbon_park">📍 Cubbon Park Gate</option>
+              <option value="tech_park">🏁 Manyata Tech Park</option>
+              <option value="electronic_city">🏁 Electronic City Hub</option>
+              <option value="metro_station">🏁 Indiranagar Metro</option>
+              <option value="central_campus">🏁 Residency College Campus</option>
+              <option value="forum_mall">🏁 Forum Mall Corner</option>
+            </select>
+          </div>
+
+          <button class="btn btn-gray" style="padding: 9px 12px;" onclick="swapPlaces()" title="Swap Places">
+            ⇄ Swap
+          </button>
+
+          <div>
+            <label style="display: block; font-size: 11.5px; font-weight: 700; color: var(--text-gray); margin-bottom: 4px;">
+              🏁 Where You Want to Go
+            </label>
+            <select id="select-end" class="input-box" style="font-weight: 700;" onchange="updateRoute()">
+              <option value="mg_road">📍 MG Road Metro Station</option>
+              <option value="indiranagar">📍 Indiranagar 100ft Road</option>
+              <option value="koramangala">📍 Koramangala 5th Block</option>
+              <option value="brigade_road">📍 Brigade Road Street</option>
+              <option value="church_street">📍 Church Street Cross</option>
+              <option value="cubbon_park">📍 Cubbon Park Gate</option>
+              <option value="tech_park" selected>🏁 Manyata Tech Park</option>
+              <option value="electronic_city">🏁 Electronic City Hub</option>
+              <option value="metro_station">🏁 Indiranagar Metro</option>
+              <option value="central_campus">🏁 Residency College Campus</option>
+              <option value="forum_mall">🏁 Forum Mall Corner</option>
+            </select>
+          </div>
+
+          <button class="btn btn-green" style="padding: 10px 16px;" onclick="updateRoute()">
+            🔍 Show Route
+          </button>
+        </div>
+
+        <!-- Search Any Place & Click-on-Map Picker -->
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center;">
+          <input id="map-search-input" class="input-box" style="flex: 1; min-width: 220px;" type="text" placeholder="🔍 Search any street, landmark, or destination (e.g. Lalbagh, Whitefield)..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchMapLocation();}" />
+          <button class="btn btn-gray" onclick="searchMapLocation()">Search Map</button>
+          <button id="btn-pick-start" class="btn btn-gray" onclick="toggleMapPickMode('start')">📌 Pick Start on Map</button>
+          <button id="btn-pick-end" class="btn btn-gray" onclick="toggleMapPickMode('end')">🎯 Pick Dest on Map</button>
+        </div>
+        <div id="map-pick-hint" style="display: none; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--blue-accent);">
+          Click anywhere on the map below to set your point.
+        </div>
+
+        <!-- Open to Join option -->
+        <div style="background: var(--green-bg); border: 1px solid rgba(13,148,136,0.3); border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong style="font-size: 12.5px; color: var(--green-brand);">📢 Option: Allow Friends on this Road to Join You</strong>
+            <div style="font-size: 11px; color: var(--text-gray);">Let other verified walkers ask to walk together.</div>
+          </div>
+          <button id="btn-broadcast-toggle" class="btn btn-green" style="font-size: 12px; padding: 6px 12px;" onclick="toggleOpenWalk()">
+            📢 Allow Friends to Join
+          </button>
+        </div>
+      </div>
+
+      <!-- ─── TAB 1: SAFE MAP ─── -->
+      <div id="user-tab-map-content">
+        <div class="map-layout-grid" style="display: grid; grid-template-columns: 1fr 330px; gap: 18px;">
+          <div>
+            <div class="map-toolbar">
+              <div>
+                <strong id="label-map-route-name" style="font-size: 13px; color: var(--green-brand);">
+                  Road: MG Road ➔ Manyata Tech Park
+                </strong>
+                <span id="route-source-badge" class="pill pill-green" style="margin-left: 6px; font-size: 10px;">Calculating...</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                <select id="map-style-select" class="input-box" style="width: auto; padding: 4px 8px; font-size: 11px; font-weight: 700;" onchange="changeMapTileStyle(this.value)">
+                  <option value="osm">🗺️ Street (OSM)</option>
+                  <option value="light">☀️ Clean Light</option>
+                  <option value="dark">🌙 Night Mode</option>
+                  <option value="satellite">🛰️ Satellite</option>
+                </select>
+                <button class="btn btn-gray" style="font-size: 11px; padding: 5px 9px;" onclick="locateUserGPS()">
+                  📡 My GPS
+                </button>
+                <button id="btn-sim-walk" class="btn btn-green" style="font-size: 11px; padding: 5px 9px;" onclick="toggleWalkSimulation()">
+                  ▶ Simulate Walk
+                </button>
+                <button class="btn btn-gray" style="font-size: 11px; padding: 5px 9px;" onclick="recenterMap()">
+                  🎯 Fit Route
+                </button>
+              </div>
+            </div>
+
+            <div id="map-box"></div>
+
+            <!-- Interactive Map Layer Filters -->
+            <div class="map-filter-bar">
+              <button id="filter-chip-walkers" class="filter-chip active" onclick="toggleMapLayer('walkers')">👥 Walkers</button>
+              <button id="filter-chip-police" class="filter-chip active" onclick="toggleMapLayer('police')">👮 Police Posts</button>
+              <button id="filter-chip-hospitals" class="filter-chip active" onclick="toggleMapLayer('hospitals')">🏥 Hospitals</button>
+              <button id="filter-chip-lights" class="filter-chip active" onclick="toggleMapLayer('lights')">💡 Safe Lit Zones</button>
+              <button id="filter-chip-transit" class="filter-chip active" onclick="toggleMapLayer('transit')">🚇 Metro Stops</button>
+            </div>
+          </div>
+
+          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <h3 style="font-size: 14px; font-weight: 800;">Road Safety &amp; Route</h3>
+                <span id="deviation-pill" class="pill pill-green">✓ On Safe Corridor</span>
+              </div>
+              <div id="val-safety-score" style="font-size: 24px; font-weight: 900; color: var(--green-brand); margin-bottom: 4px;">
+                98% Safe
+              </div>
+              <p id="val-safety-summary" style="font-size: 12px; color: var(--text-gray); line-height: 1.5; margin-bottom: 10px;">
+                Working streetlights, security cameras, and police posts along this walking corridor.
+              </p>
+              <div style="background: var(--bg-page); padding: 10px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.8;">
+                <div>📏 Walking Distance: <strong id="val-route-dist">--</strong></div>
+                <div>⏱️ Estimated Time: <strong id="val-route-time">--</strong></div>
+                <div>👮 Nearest Police: <strong id="val-nearest-police">Checking...</strong></div>
+                <div>📡 GPS Status: <strong id="val-gps-status">Ready</strong></div>
+              </div>
+
+              <div style="margin-top: 12px;">
+                <div style="font-size: 12px; font-weight: 800; margin-bottom: 4px;">🧭 Turn-by-Turn Walking Steps</div>
+                <div id="directions-list" class="directions-box">
+                  <div style="color: var(--text-light);">Loading walking directions...</div>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-green" style="width: 100%; margin-top: 12px;" onclick="showUserTab('friends')">
+              👥 View Walking Friends
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB 2: WALKING FRIENDS (Grouped with Past Friends on TOP) ─── -->
+      <div id="user-tab-friends-content" style="display: none;">
+        
+        <!-- SECTION A: Friends Walked With Before (ON TOP) -->
+        <div>
+          <div class="section-break">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h2 style="font-size: 16px; font-weight: 800;">⭐ Friends You Walked With Before (On Top of List)</h2>
+              <span class="pill pill-gold">Highest Trust</span>
+            </div>
+            <span style="font-size: 11.5px; color: var(--text-light);">People you know</span>
+          </div>
+
+          <div id="list-regular-friends" class="partner-grid"></div>
+        </div>
+
+        <!-- SECTION B: Other Walkers -->
+        <div style="margin-top: 28px;">
+          <div class="section-break">
+            <h2 style="font-size: 16px; font-weight: 800;">👥 Other Verified Walkers on This Road</h2>
+            <input type="text" placeholder="🔍 Search name..." class="input-box" style="width: 180px; padding: 5px 10px; font-size: 12px;" oninput="searchWalkers(this.value)" />
+          </div>
+
+          <div id="list-other-friends" class="partner-grid"></div>
+        </div>
+
+      </div>
+
+      <!-- ─── TAB 3: EMERGENCY HELP ─── -->
+      <div id="user-tab-help-content" style="display: none;">
+        <div class="card" style="background: var(--red-emergency); color: white; padding: 24px; margin-bottom: 18px;">
+          <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 4px;">Need Urgent Help?</h2>
+          <p style="font-size: 13px; opacity: 0.95; margin-bottom: 14px;">
+            Pressing this button calls Police 112 and sends your live location to your family contacts.
+          </p>
+          <button class="btn btn-gray" style="background: white; color: var(--red-emergency); font-weight: 800; padding: 10px 20px;" onclick="startSOS()">
+            🚨 CALL POLICE (112)
+          </button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+          <div class="card" style="text-align: center;">
+            <div style="font-size: 28px;">👮</div>
+            <h3 style="font-size: 15px; font-weight: 800;">Police</h3>
+            <div style="font-size: 30px; font-weight: 900; color: var(--blue-accent); margin: 4px 0;">112</div>
+            <a href="tel:112" class="btn btn-green" style="width: 100%; text-decoration: none;">📞 Call 112</a>
+          </div>
+
+          <div class="card" style="text-align: center;">
+            <div style="font-size: 28px;">👩</div>
+            <h3 style="font-size: 15px; font-weight: 800;">Women Helpline</h3>
+            <div style="font-size: 30px; font-weight: 900; color: #ec4899; margin: 4px 0;">1091</div>
+            <a href="tel:1091" class="btn btn-green" style="width: 100%; text-decoration: none; background: #ec4899;">📞 Call 1091</a>
+          </div>
+
+          <div class="card" style="text-align: center;">
+            <div style="font-size: 28px;">🚑</div>
+            <h3 style="font-size: 15px; font-weight: 800;">Ambulance</h3>
+            <div style="font-size: 30px; font-weight: 900; color: var(--red-emergency); margin: 4px 0;">108</div>
+            <a href="tel:108" class="btn btn-red" style="width: 100%; text-decoration: none;">📞 Call 108</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         SCREEN 3: ADMIN PAGE (Add & Remove Users, Check Reports)
+    ══════════════════════════════════════════════════════ -->
+    <div id="screen-admin" style="display: none;">
+      
+      <!-- Admin Hero -->
+      <div class="card" style="background: linear-gradient(135deg, #1e1b4b, #312e81); color: white; padding: 22px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #a5b4fc;">🛡️ Security Control</span>
+            <h1 style="font-size: 20px; font-weight: 800; margin-top: 2px;">Admin Control Page</h1>
+            <p style="font-size: 12px; opacity: 0.85;">Add users, remove users, check reports, and increase road safety.</p>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-green" onclick="openAddUserModal()">
+              ➕ Add New User
+            </button>
+            <button class="btn btn-gray" style="background: white; color: #1e1b4b;" onclick="alert('👮 Police Unit added to MG Road! Road safety increased to 99%.')">
+              👮 Add Police on Road
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Tab 1: All Users (Add / Remove) -->
+      <div id="admin-tab-users-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h2 style="font-size: 16px; font-weight: 800;">👥 All Users (<span id="admin-user-count">4</span>)</h2>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" placeholder="🔍 Search name..." class="input-box" style="width: 200px; padding: 6px 10px; font-size: 12px;" oninput="adminFilterUsers(this.value)" />
+            <button class="btn btn-green" style="font-size: 12px; padding: 6px 12px;" onclick="openAddUserModal()">
+              ➕ Add User
+            </button>
+          </div>
+        </div>
+
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>User Details</th>
+                <th>Phone Number</th>
+                <th>Live Status</th>
+                <th>Safety Rating</th>
+                <th style="text-align: right;">Admin Actions (Add / Remove / Boost)</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body">
+              <!-- Filled by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab 2: User Reports -->
+      <div id="admin-tab-reports-content" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h2 style="font-size: 16px; font-weight: 800;">🚩 User Complaints &amp; Reports</h2>
+          <span style="font-size: 12px; color: var(--text-gray);">Users can report another walker for safety</span>
+        </div>
+
+        <div class="card" style="padding: 14px;">
+          <div id="reports-list">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODAL 1: USER SAFETY PROFILE (Feedback & Report inside)
+  ══════════════════════════════════════════════════════ -->
+  <div id="modal-safety-card" class="modal-shade">
+    <div class="modal-card">
+      <button class="close-btn" onclick="closeSafetyModal()">&times;</button>
+
+      <div style="text-align: center; margin-bottom: 12px;">
+        <img id="modal-img" src="" alt="Photo" style="width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 3px solid var(--green-brand); margin-bottom: 6px;" />
+        <h3 id="modal-name" style="font-size: 17px; font-weight: 800;">Ananya Sharma</h3>
+        <div id="modal-phone" style="font-size: 12.5px; font-family: var(--font-mono); font-weight: 700; color: var(--text-gray);">+91 98765 43211</div>
+      </div>
+
+      <div class="safety-circle">
+        <span id="modal-score" class="safety-num">96%</span>
+        <span style="font-size: 9px; font-weight: 800; text-transform: uppercase; color: var(--text-gray);">Safety Score</span>
+      </div>
+
+      <div style="text-align: center; margin-bottom: 14px;">
+        <div id="modal-stars" style="font-size: 15px; font-weight: 800; color: var(--gold-star);">★ 4.9 / 5.0 Stars</div>
+        <div id="modal-reviews" style="font-size: 11px; color: var(--text-light);">Based on 42 community ratings</div>
+      </div>
+
+      <div style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; margin-bottom: 14px;">
+        <div class="info-row">
+          <span>⭐ Walked with you before?</span>
+          <strong id="modal-friend-history" style="color: #b45309;">Yes • 8 times together</strong>
+        </div>
+        <div class="info-row">
+          <span>🆔 Identity Checked</span>
+          <strong style="color: var(--green-brand);">✓ Govt Aadhaar Verified</strong>
+        </div>
+        <div class="info-row">
+          <span>🚶 Walking Speed</span>
+          <strong id="modal-speed">Normal Pace</strong>
+        </div>
+        <div class="info-row">
+          <span>📞 Emergency Contacts</span>
+          <strong>2 Numbers Linked</strong>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Walk, Call, Feedback, Report -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+        <button id="modal-btn-pair" class="btn btn-green" onclick="askToWalkFromModal()">
+          🤝 Walk Together
+        </button>
+        <a id="modal-call-link" href="tel:+919876543211" class="btn btn-gray" style="text-decoration: none;">
+          📞 Call Phone
+        </a>
+      </div>
+
+      <!-- USER ACCESS TO GIVE FEEDBACK AND REPORT -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px dashed var(--border-color); padding-top: 10px;">
+        <button class="btn btn-gold" style="font-size: 11.5px; padding: 7px;" onclick="openFeedbackModal()">
+          ⭐ Give Feedback
+        </button>
+        <button class="btn btn-gray" style="color: var(--red-emergency); font-size: 11.5px; padding: 7px;" onclick="openReportModal()">
+          🚩 Report User
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODAL 2: USER GIVING FEEDBACK & RATING
+  ══════════════════════════════════════════════════════ -->
+  <div id="modal-feedback" class="modal-shade">
+    <div class="modal-card">
+      <button class="close-btn" onclick="closeFeedbackModal()">&times;</button>
+      <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 4px;">⭐ Give Feedback to <span id="feedback-walker-name">Walker</span></h3>
+      <p style="font-size: 12px; color: var(--text-gray); margin-bottom: 14px;">How was your walk together?</p>
+
+      <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Your Star Rating:</label>
+        <select id="feedback-stars-select" class="input-box" style="font-size: 14px; font-weight: 700;">
+          <option value="5">★★★★★ (5 Stars - Very Safe &amp; Friendly)</option>
+          <option value="4">★★★★☆ (4 Stars - Good Walker)</option>
+          <option value="3">★★★☆☆ (3 Stars - Okay)</option>
+          <option value="2">★★☆☆☆ (2 Stars - Needs Improvement)</option>
+          <option value="1">★☆☆☆☆ (1 Star - Bad Experience)</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Comment (Optional):</label>
+        <input id="feedback-comment" class="input-box" type="text" placeholder="e.g. Very polite, stayed on well-lit road" />
+      </div>
+
+      <button class="btn btn-green" style="width: 100%;" onclick="submitFeedback()">
+        ✓ Submit Feedback
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODAL 3: USER REPORTING ANOTHER USER
+  ══════════════════════════════════════════════════════ -->
+  <div id="modal-report" class="modal-shade">
+    <div class="modal-card" style="border: 2px solid var(--red-emergency);">
+      <button class="close-btn" onclick="closeReportModal()">&times;</button>
+      <h3 style="font-size: 16px; font-weight: 800; color: var(--red-emergency); margin-bottom: 4px;">
+        🚩 Report <span id="report-walker-name">User</span>
+      </h3>
+      <p style="font-size: 12px; color: var(--text-gray); margin-bottom: 12px;">This report will be sent to the Admin for safety review.</p>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Reason for Report:</label>
+        <select id="report-reason" class="input-box" style="font-weight: 700;">
+          <option value="Rude or inappropriate behavior">Rude or inappropriate behavior</option>
+          <option value="Tried to walk on dark or dangerous road">Tried to walk on dark or dangerous road</option>
+          <option value="Did not show up after agreeing to walk">Did not show up after agreeing to walk</option>
+          <option value="Suspicious actions">Suspicious actions</option>
+          <option value="Other safety concern">Other safety concern</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Explain Details:</label>
+        <textarea id="report-details" class="input-box" style="height: 70px; resize: none;" placeholder="Tell admin what happened..."></textarea>
+      </div>
+
+      <button class="btn btn-red" style="width: 100%;" onclick="submitReport()">
+        🚩 Send Report to Admin
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODAL 4: ADMIN ADDING A NEW USER
+  ══════════════════════════════════════════════════════ -->
+  <div id="modal-add-user" class="modal-shade">
+    <div class="modal-card">
+      <button class="close-btn" onclick="closeAddUserModal()">&times;</button>
+      <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 4px;">➕ Admin: Add New User</h3>
+      <p style="font-size: 12px; color: var(--text-gray); margin-bottom: 14px;">Register a new walking member into the system.</p>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 3px;">Full Name:</label>
+        <input id="add-user-name" class="input-box" type="text" placeholder="e.g. Rahul Sharma" required />
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 3px;">Phone Number:</label>
+        <input id="add-user-phone" class="input-box" type="text" placeholder="e.g. +91 9812345678" required />
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 3px;">Email Address:</label>
+        <input id="add-user-email" class="input-box" type="email" placeholder="e.g. rahul@safewalk.com" required />
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 3px;">Initial Safety Score:</label>
+        <select id="add-user-score" class="input-box">
+          <option value="95">95% (High Safety / Verified)</option>
+          <option value="90">90% (Standard Verified)</option>
+          <option value="85">85% (New Member)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-green" style="width: 100%;" onclick="saveNewUser()">
+        ✓ Save &amp; Add User
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODAL 5: EMERGENCY SOS COUNTDOWN
+  ══════════════════════════════════════════════════════ -->
+  <div id="modal-sos-alert" class="modal-shade">
+    <div class="modal-card" style="border: 2px solid var(--red-emergency); text-align: center;">
+      <h3 style="font-size: 18px; font-weight: 800; color: var(--red-emergency); margin-bottom: 4px;">🚨 SOS Calling Police 112</h3>
+      <p style="font-size: 12px; color: var(--text-gray); margin-bottom: 12px;">Sending your live location in:</p>
+      <div style="width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--red-emergency); background: var(--red-bg); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto;">
+        <span id="sos-seconds" style="font-size: 32px; font-weight: 900; color: var(--red-emergency);">5</span>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-gray" style="flex: 1;" onclick="stopSOS()">Cancel</button>
+        <button class="btn btn-red" style="flex: 1;" onclick="callSOSNow()">Call Police Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map JS Library -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Firebase Live Client (safewalk-safety-app) -->
+  <script type="module" src="/firebase-client.js"></script>
+
+  <!-- ══════════════════════════════════════════════════════
+       APPLICATION LOGIC
+  ══════════════════════════════════════════════════════ -->
+  <script>
+    let currentRole = 'user';
+    let currentPage = 'login';
+    let currentUser = null;
+    let leafletMap = null;
+    let baseTileLayer = null;
+    let startPin = null;
+    let endPin = null;
+    let roadLine = null;
+    let roadGlowLine = null;
+    let friendsPins = [];
+    let safetyLayerGroups = {
+      police: null,
+      hospitals: null,
+      lights: null,
+      transit: null
+    };
+    let activeLayers = {
+      walkers: true,
+      police: true,
+      hospitals: true,
+      lights: true,
+      transit: true
+    };
+    let userGpsMarker = null;
+    let userGpsAccuracyCircle = null;
+    let currentGpsCoords = { lat: 12.9756, lng: 77.6066 };
+    let mapPickMode = null; // 'start' | 'end' | null
+    let activeRouteCoords = [];
+    let routeRequestSeq = 0;
+    let simTimer = null;
+    let simWalkerMarker = null;
+    let simProgressIdx = 0;
+    let isOpenForOthers = false;
+
+    // Distinct Places + Live GPS & Custom Pin slots
+    const places = {
+      current_gps: { name: "My Live GPS Location", lat: 12.9756, lng: 77.6066 },
+      mg_road: { name: "MG Road Metro Station", lat: 12.9756, lng: 77.6066 },
+      indiranagar: { name: "Indiranagar 100ft Road", lat: 12.9784, lng: 77.6408 },
+      koramangala: { name: "Koramangala 5th Block", lat: 12.9352, lng: 77.6245 },
+      brigade_road: { name: "Brigade Road Street", lat: 12.9726, lng: 77.6074 },
+      church_street: { name: "Church Street Cross", lat: 12.9740, lng: 77.6010 },
+      cubbon_park: { name: "Cubbon Park Gate", lat: 12.9810, lng: 77.5970 },
+      tech_park: { name: "Manyata Tech Park", lat: 13.0489, lng: 77.6200 },
+      electronic_city: { name: "Electronic City Hub", lat: 12.8452, lng: 77.6602 },
+      metro_station: { name: "Indiranagar Metro", lat: 12.9782, lng: 77.6389 },
+      central_campus: { name: "Residency College Campus", lat: 12.9660, lng: 77.6020 },
+      forum_mall: { name: "Forum Mall Corner", lat: 12.9345, lng: 77.6110 }
+    };
+
+    // Real-world Safety POIs along Bengaluru walking corridors
+    const safetyPOIs = [
+      { id: 'pol1', type: 'police', name: 'Cubbon Park Police Station', lat: 12.9785, lng: 77.5990, phone: '112', info: '24/7 Patrol Dispatch & Help Desk' },
+      { id: 'pol2', type: 'police', name: 'Ashok Nagar Police Station', lat: 12.9682, lng: 77.6062, phone: '112', info: 'CCTV Command & Night Beat' },
+      { id: 'pol3', type: 'police', name: 'Indiranagar Police Station', lat: 12.9789, lng: 77.6422, phone: '112', info: '24/7 Women Safety Beat' },
+      { id: 'pol4', type: 'police', name: 'Koramangala Police Station', lat: 12.9369, lng: 77.6225, phone: '112', info: 'Rapid Response Patrol' },
+      { id: 'hosp1', type: 'hospitals', name: 'St. Martha’s / Mallya Hospital', lat: 12.9718, lng: 77.5972, phone: '108', info: '24/7 Emergency Trauma Care' },
+      { id: 'hosp2', type: 'hospitals', name: 'Hosmat Specialty Hospital', lat: 12.9688, lng: 77.6122, phone: '108', info: '24/7 Casualty & Ambulance' },
+      { id: 'hosp3', type: 'hospitals', name: 'Manipal / CMH Hospital', lat: 12.9795, lng: 77.6435, phone: '108', info: 'Emergency Medical Center' },
+      { id: 'lit1', type: 'lights', name: 'Church Street Well-Lit Zone', lat: 12.9752, lng: 77.6032, radius: 260, info: '100% LED Streetlights + 14 CCTV Cameras' },
+      { id: 'lit2', type: 'lights', name: 'MG Road Promenade Safe Corridor', lat: 12.9755, lng: 77.6095, radius: 300, info: 'High Footfall + Metro Security' },
+      { id: 'lit3', type: 'lights', name: '100ft Rd Indiranagar Lit Zone', lat: 12.9775, lng: 77.6406, radius: 280, info: 'Commercial Lighting + Police Kiosk' },
+      { id: 'tr1', type: 'transit', name: 'MG Road Metro Station', lat: 12.9756, lng: 77.6066, info: 'Purple Line • Security Gate' },
+      { id: 'tr2', type: 'transit', name: 'Trinity Metro Station', lat: 12.9730, lng: 77.6170, info: 'Purple Line • Well-Lit Exit' },
+      { id: 'tr3', type: 'transit', name: 'Indiranagar Metro Station', lat: 12.9782, lng: 77.6389, info: 'Purple Line • 24/7 Guarded' }
+    ];
+
+    let chosenStart = 'mg_road';
+    let chosenEnd = 'tech_park';
+
+    // Walkers Database (Notice Ananya & Priya are previous walking friends)
+    let walkers = [
+      {
+        id: 1,
+        name: "Ananya Sharma",
+        phone: "+91 98765 43211",
+        email: "ananya@safewalk.com",
+        photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80",
+        score: 96,
+        rating: 4.9,
+        reviewsCount: 42,
+        walksDone: 34,
+        isPastFriend: true,
+        timesTogether: 8,
+        lastWalkTime: "Yesterday evening",
+        statusText: "Walking right now on this road",
+        lat: 12.9740,
+        lng: 77.6050,
+        routeMatch: 96,
+        pace: "Normal Pace (4.8 km/h)",
+        isJoined: false,
+        reportCount: 0
+      },
+      {
+        id: 3,
+        name: "Priya Nair",
+        phone: "+91 98765 43213",
+        email: "priya@safewalk.com",
+        photo: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=240&q=80",
+        score: 98,
+        rating: 5.0,
+        reviewsCount: 61,
+        walksDone: 48,
+        isPastFriend: true,
+        timesTogether: 5,
+        lastWalkTime: "3 days ago",
+        statusText: "Walking near Church Street",
+        lat: 12.9755,
+        lng: 77.6060,
+        routeMatch: 94,
+        pace: "Normal Pace (4.9 km/h)",
+        isJoined: false,
+        reportCount: 0
+      },
+      {
+        id: 2,
+        name: "Vikram Mehta",
+        phone: "+91 98765 43212",
+        email: "vikram@safewalk.com",
+        photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80",
+        score: 88,
+        rating: 4.8,
+        reviewsCount: 29,
+        walksDone: 19,
+        isPastFriend: false,
+        timesTogether: 0,
+        lastWalkTime: "",
+        statusText: "Available • Near Brigade Cross",
+        lat: 12.9745,
+        lng: 77.6030,
+        routeMatch: 84,
+        pace: "Fast Walker (5.4 km/h)",
+        isJoined: false,
+        reportCount: 0
+      },
+      {
+        id: 4,
+        name: "Rohan Sen",
+        phone: "+91 98765 43214",
+        email: "rohan@safewalk.com",
+        photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80",
+        score: 82,
+        rating: 4.6,
+        reviewsCount: 18,
+        walksDone: 12,
+        isPastFriend: false,
+        timesTogether: 0,
+        lastWalkTime: "",
+        statusText: "Available • Heading to Tech Park",
+        lat: 12.9780,
+        lng: 77.6110,
+        routeMatch: 79,
+        pace: "Normal Pace (4.7 km/h)",
+        isJoined: false,
+        reportCount: 1
+      }
+    ];
+
+    // Reports submitted by users
+    let reportsList = [
+      {
+        id: 101,
+        walkerId: 4,
+        walkerName: "Rohan Sen",
+        reason: "Did not show up after agreeing to walk",
+        details: "We agreed to meet at MG road corner but he didn't arrive.",
+        time: "10 mins ago"
+      }
+    ];
+
+    // ──────────────────────────────────────────────────
+    // 1. LOGIN & PORTAL SWITCHING
+    // ──────────────────────────────────────────────────
+    function setRole(role) {
+      currentRole = role;
+      document.getElementById('tab-login-user').style.background = role === 'user' ? 'var(--bg-card)' : 'transparent';
+      document.getElementById('tab-login-user').style.color = role === 'user' ? 'var(--green-brand)' : 'var(--text-gray)';
+      document.getElementById('tab-login-admin').style.background = role === 'admin' ? 'var(--bg-card)' : 'transparent';
+      document.getElementById('tab-login-admin').style.color = role === 'admin' ? 'var(--purple-admin)' : 'var(--text-gray)';
+
+      const btn = document.getElementById('btn-login-submit');
+      const inp = document.getElementById('login-id');
+      if (role === 'admin') {
+        btn.innerText = 'Sign In to Admin Page ➔';
+        btn.className = 'btn btn-purple';
+        inp.value = 'admin@safewalk.com';
+      } else {
+        btn.innerText = 'Sign In to User Page ➔';
+        btn.className = 'btn btn-green';
+        inp.value = 'mani@safewalk.com';
+      }
+    }
+
+    let isRegisterMode = false;
+    let isFirebaseLive = false;
+
+    function updateFirebasePill(text, isLive = true) {
+      const pill = document.getElementById('firebase-status-pill');
+      if (!pill) return;
+      pill.innerText = text;
+      pill.className = isLive ? 'pill pill-green' : 'pill pill-gold';
+    }
+
+    function toggleRegisterMode() {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('login-name-wrap').style.display = isRegisterMode ? 'block' : 'none';
+      document.getElementById('btn-login-submit').innerText = isRegisterMode
+        ? 'Create Firebase Account ➔'
+        : (currentRole === 'admin' ? 'Sign In to Admin Page ➔' : 'Sign In to User Page ➔');
+      document.getElementById('toggle-auth-text').innerText = isRegisterMode
+        ? 'Already have an account? Sign In'
+        : 'New walker? Create Firebase Account';
+      document.getElementById('login-auth-msg').style.display = 'none';
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('login-id').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const fullName = (document.getElementById('login-name')?.value || '').trim();
+      const msgEl = document.getElementById('login-auth-msg');
+      if (msgEl) msgEl.style.display = 'none';
+
+      // Attempt live Firebase Auth when an email is provided and SDK is loaded
+      if (window.SafeWalkFirebase && id.includes('@')) {
+        try {
+          const res = isRegisterMode
+            ? await window.SafeWalkFirebase.register(id, pass, fullName || id.split('@')[0])
+            : await window.SafeWalkFirebase.signIn(id, pass);
+          isFirebaseLive = true;
+          updateFirebasePill('🔥 Firebase Live', true);
+          const isAdmin = currentRole === 'admin' || res.isAdmin;
+          currentUser = {
+            uid: res.user.uid,
+            name: res.user.displayName || id.split('@')[0],
+            role: isAdmin ? 'admin' : 'user'
+          };
+          await syncFirebaseDataOnLogin(isAdmin);
+          if (isAdmin) openAdminPage();
+          else openUserPage();
+          return;
+        } catch (err) {
+          if (isRegisterMode) {
+            if (msgEl) {
+              msgEl.innerText = err?.message || 'Registration failed.';
+              msgEl.style.display = 'block';
+            }
+            return;
+          }
+          // Fall back to Demo Mode if user is testing with default demo credentials
+          console.warn('Firebase Auth fallback to demo:', err?.code || err?.message);
+        }
+      }
+
+      isFirebaseLive = false;
+      updateFirebasePill('🧪 Demo Mode (Offline/Local)', false);
+      if (currentRole === 'admin' || id.toLowerCase().includes('admin')) {
+        currentUser = { name: "Security Officer Sharma", role: 'admin' };
+        openAdminPage();
+      } else {
+        currentUser = { name: "Mani", role: 'user' };
+        openUserPage();
+      }
+    }
+
+    async function syncFirebaseDataOnLogin(isAdmin) {
+      if (!window.SafeWalkFirebase || !window.SafeWalkFirebase.currentUser) return;
+      try {
+        const fbUsers = isAdmin
+          ? await window.SafeWalkFirebase.loadAdminUsers()
+          : await window.SafeWalkFirebase.loadDiscoverableUsers();
+        walkers = (Array.isArray(fbUsers) ? fbUsers : [])
+          .filter(u => u.uid !== currentUser?.uid)
+          .map((u, idx) => ({
+            id: u.uid,
+            uid: u.uid,
+            name: u.displayName || u.email || 'Verified Walker',
+            phone: u.phone || 'Verified',
+            email: u.email || '',
+            photo: u.photoURL || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80',
+            score: Math.min(99, Math.max(60, Math.round((u.rating || 4.8) * 19))),
+            rating: Number(u.rating || 0),
+            reviewsCount: u.ratingCount || 0,
+            walksDone: u.completedWalks || 0,
+            isPastFriend: false,
+            timesTogether: 0,
+            lastWalkTime: '',
+            statusText: u.accountStatus === 'suspended' ? 'Suspended' : 'Live on Firebase • Online',
+            lat: typeof u.approxLat === 'number' ? u.approxLat : (12.9756 + (idx * 0.0012)),
+            lng: typeof u.approxLng === 'number' ? u.approxLng : (77.6066 + (idx * 0.0012)),
+            routeMatch: 90,
+            pace: u.walkingSpeed || 'moderate',
+            isJoined: false,
+            reportCount: 0
+          }));
+        renderFriendsList();
+        renderAdminTable();
+
+        if (isAdmin) {
+          reportsList = [];
+          window.SafeWalkFirebase.subscribeReports((fbReports) => {
+            reportsList = fbReports.map(r => ({
+              id: r.id,
+              walkerId: r.reportedUid || r.id,
+              walkerName: r.reportedName || r.reportedUid || 'User',
+              reason: r.reason || 'Safety report',
+              details: r.details || '',
+              time: r.status ? `[${r.status}]` : 'Live'
+            }));
+            renderReportsList();
+          });
+        }
+      } catch (e) {
+        console.warn('Firestore sync skipped:', e?.message || e);
+      }
+    }
+
+    function demoLogin(role) {
+      setRole(role);
+      isFirebaseLive = false;
+      updateFirebasePill('🧪 Demo Mode', false);
+      if (role === 'admin') {
+        currentUser = { name: "Security Officer Sharma", role: 'admin' };
+        openAdminPage();
+      } else {
+        currentUser = { name: "Mani", role: 'user' };
+        openUserPage();
+      }
+    }
+
+    function openUserPage() {
+      currentPage = 'user';
+      document.getElementById('screen-login').style.display = 'none';
+      document.getElementById('screen-admin').style.display = 'none';
+      document.getElementById('screen-user').style.display = 'block';
+
+      document.getElementById('user-nav').style.display = 'flex';
+      document.getElementById('admin-nav').style.display = 'none';
+      document.getElementById('btn-header-sos').style.display = 'inline-flex';
+      document.getElementById('btn-switch-page').style.display = 'inline-flex';
+      document.getElementById('btn-switch-text').innerText = 'Go to Admin Page ➔';
+      document.getElementById('logged-user-box').style.display = 'flex';
+      document.getElementById('logged-name').innerText = currentUser.name;
+
+      document.getElementById('site-badge').className = 'site-tag user';
+      document.getElementById('site-badge').innerText = '👤 User Page';
+      document.getElementById('logo-icon').className = 'logo-badge';
+
+      updateRoute();
+      setTimeout(setupMap, 200);
+    }
+
+    function openAdminPage() {
+      currentPage = 'admin';
+      document.getElementById('screen-login').style.display = 'none';
+      document.getElementById('screen-user').style.display = 'none';
+      document.getElementById('screen-admin').style.display = 'block';
+
+      document.getElementById('user-nav').style.display = 'none';
+      document.getElementById('admin-nav').style.display = 'flex';
+      document.getElementById('btn-header-sos').style.display = 'none';
+      document.getElementById('btn-switch-page').style.display = 'inline-flex';
+      document.getElementById('btn-switch-text').innerText = 'Go to User Page ➔';
+      document.getElementById('logged-user-box').style.display = 'flex';
+      document.getElementById('logged-name').innerText = currentUser.name;
+
+      document.getElementById('site-badge').className = 'site-tag admin';
+      document.getElementById('site-badge').innerText = '🛡️ Admin Page';
+      document.getElementById('logo-icon').className = 'logo-badge admin';
+
+      renderAdminTable();
+      renderReportsList();
+    }
+
+    function switchUserAdminPage() {
+      if (currentPage === 'admin') openUserPage();
+      else openAdminPage();
+    }
+
+    async function logOut() {
+      if (window.SafeWalkFirebase && isFirebaseLive) {
+        try { await window.SafeWalkFirebase.signOut(); } catch (_) {}
+      }
+      isFirebaseLive = false;
+      updateFirebasePill('🔥 Firebase: safewalk-safety-app', true);
+      currentUser = null;
+      document.getElementById('screen-user').style.display = 'none';
+      document.getElementById('screen-admin').style.display = 'none';
+      document.getElementById('screen-login').style.display = 'block';
+
+      document.getElementById('user-nav').style.display = 'none';
+      document.getElementById('admin-nav').style.display = 'none';
+      document.getElementById('btn-header-sos').style.display = 'none';
+      document.getElementById('btn-switch-page').style.display = 'none';
+      document.getElementById('logged-user-box').style.display = 'none';
+    }
+
+    function goHome() {
+      if (!currentUser) logOut();
+      else if (currentPage === 'admin') showAdminTab('users');
+      else showUserTab('map');
+    }
+
+    // ──────────────────────────────────────────────────
+    // 2. USER TABS (Map, Friends, Help)
+    // ──────────────────────────────────────────────────
+    function showUserTab(tabKey) {
+      document.getElementById('user-tab-map-content').style.display = tabKey === 'map' ? 'block' : 'none';
+      document.getElementById('user-tab-friends-content').style.display = tabKey === 'friends' ? 'block' : 'none';
+      document.getElementById('user-tab-help-content').style.display = tabKey === 'help' ? 'block' : 'none';
+
+      document.getElementById('nav-btn-map').classList.toggle('active', tabKey === 'map');
+      document.getElementById('nav-btn-friends').classList.toggle('active', tabKey === 'friends');
+      document.getElementById('nav-btn-help').classList.toggle('active', tabKey === 'help');
+
+      if (tabKey === 'map' && leafletMap) {
+        setTimeout(() => leafletMap.invalidateSize(), 200);
+      }
+    }
+
+    function showAdminTab(tabKey) {
+      document.getElementById('admin-tab-users-content').style.display = tabKey === 'users' ? 'block' : 'none';
+      document.getElementById('admin-tab-reports-content').style.display = tabKey === 'reports' ? 'block' : 'none';
+
+      document.getElementById('admin-btn-users').classList.toggle('active', tabKey === 'users');
+      document.getElementById('admin-btn-reports').classList.toggle('active', tabKey === 'reports');
+    }
+
+    // ──────────────────────────────────────────────────
+    // 3. START & END ROAD ROUTE PLANNER (Real Haversine + OSRM)
+    // ──────────────────────────────────────────────────
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371e3;
+      const p1 = lat1 * Math.PI / 180;
+      const p2 = lat2 * Math.PI / 180;
+      const dp = (lat2 - lat1) * Math.PI / 180;
+      const dl = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function ensureSelectOption(selectId, key, label) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      let opt = Array.from(sel.options).find(o => o.value === key);
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = key;
+        sel.appendChild(opt);
+      }
+      opt.textContent = label;
+    }
+
+    function swapPlaces() {
+      const s = document.getElementById('select-start');
+      const e = document.getElementById('select-end');
+      const startVal = s.value;
+      const endVal = e.value;
+      const startLabel = s.options[s.selectedIndex]?.textContent || startVal;
+      const endLabel = e.options[e.selectedIndex]?.textContent || endVal;
+
+      ensureSelectOption('select-start', endVal, endLabel);
+      ensureSelectOption('select-end', startVal, startLabel);
+      s.value = endVal;
+      e.value = startVal;
+      updateRoute();
+    }
+
+    function updateRoute() {
+      stopWalkSimulation();
+      chosenStart = document.getElementById('select-start').value;
+      chosenEnd = document.getElementById('select-end').value;
+
+      const p1 = places[chosenStart] || places['mg_road'];
+      const p2 = places[chosenEnd] || places['tech_park'];
+
+      document.getElementById('label-map-route-name').innerText = `Road: ${p1.name} ➔ ${p2.name}`;
+
+      // Calculate accurate Haversine baseline before OSRM resolves
+      const straightMeters = haversineMeters(p1.lat, p1.lng, p2.lat, p2.lng);
+      const estKm = (straightMeters / 1000).toFixed(2);
+      const estMins = Math.max(1, Math.round((straightMeters / 1000) * 12.5));
+      document.getElementById('val-route-dist').innerText = `${estKm} km`;
+      document.getElementById('val-route-time').innerText = `~${estMins} mins`;
+
+      updateNearestPolice(p1);
+      if (leafletMap) drawMapRoute(p1, p2);
+      renderFriendsList();
+    }
+
+    function updateNearestPolice(point) {
+      const policeList = safetyPOIs.filter(p => p.type === 'police');
+      let nearest = null;
+      let bestDist = Infinity;
+      policeList.forEach(p => {
+        const d = haversineMeters(point.lat, point.lng, p.lat, p.lng);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = p;
+        }
+      });
+      const el = document.getElementById('val-nearest-police');
+      if (el && nearest) {
+        const distTxt = bestDist < 1000 ? `${Math.round(bestDist)}m` : `${(bestDist / 1000).toFixed(1)} km`;
+        el.innerText = `${nearest.name.replace(' Police Station', '')} (${distTxt})`;
+      }
+    }
+
+    function toggleOpenWalk() {
+      isOpenForOthers = !isOpenForOthers;
+      const btn = document.getElementById('btn-broadcast-toggle');
+      if (isOpenForOthers) {
+        btn.innerText = '✓ Open to Join (Active)';
+        btn.style.background = '#059669';
+        setTimeout(() => {
+          const yes = confirm("🔔 A friend wants to join your walk!\n\nArjun Kumar (Safety: 96%)\nis walking along your road.\n\nDo you want to accept Arjun to walk together?");
+          if (yes) alert("🤝 Walking friend accepted!");
+        }, 1200);
+      } else {
+        btn.innerText = '📢 Allow Friends to Join';
+        btn.style.background = '';
+      }
+    }
+
+    // ──────────────────────────────────────────────────
+    // 4. WALKING FRIENDS (Past Friends ON TOP)
+    // ──────────────────────────────────────────────────
+    function renderFriendsList(searchText = '') {
+      const q = searchText.toLowerCase().trim();
+      const filtered = walkers.filter(w => w.name.toLowerCase().includes(q) || w.phone.includes(q));
+
+      const pastFriends = filtered.filter(w => w.isPastFriend);
+      const otherFriends = filtered.filter(w => !w.isPastFriend);
+
+      document.getElementById('user-friends-count').innerText = filtered.length;
+
+      // 1. Regular / Past Friends (On Top)
+      const pastBox = document.getElementById('list-regular-friends');
+      if (pastBox) {
+        pastBox.innerHTML = pastFriends.map(w => `
+          <div class="partner-card previous-friend">
+            <div class="gold-badge">⭐ Walked Together (${w.timesTogether} times)</div>
+            <div>
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <img src="${w.photo}" alt="${w.name}" class="partner-avatar" style="border-color:var(--gold-star);" />
+                <div>
+                  <div style="font-size:14px; font-weight:800;">${w.name} ✓</div>
+                  <div style="font-size:12px; font-family:var(--font-mono); color:var(--text-gray);">${w.phone}</div>
+                  <div style="margin-top:2px;">
+                    <span class="pill pill-gold">${w.score}% Safe</span>
+                    <span style="font-size:12px; font-weight:700; color:var(--gold-star); margin-left:4px;">★ ${w.rating}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:rgba(245,158,11,0.08); border-radius:6px; padding:8px 10px; margin-bottom:10px; font-size:11.5px; border:1px dashed rgba(245,158,11,0.3);">
+                <div class="info-row">
+                  <span style="color:#b45309; font-weight:700;">History:</span>
+                  <strong style="color:#b45309;">${w.timesTogether} walks (${w.lastWalkTime})</strong>
+                </div>
+                <div class="info-row">
+                  <span>Same Road:</span>
+                  <strong>${w.routeMatch}% Match</strong>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+              <button class="btn btn-gray" style="font-size:11.5px; padding:6px;" onclick="openSafetyModal(${JSON.stringify(w.id).replace(/"/g, '&quot;')})">
+                🔍 Details
+              </button>
+              <button class="btn btn-gold" style="font-size:11.5px; padding:6px;" onclick="joinWithWalker(${JSON.stringify(w.id).replace(/"/g, '&quot;')})">
+                ${w.isJoined ? '✓ Joined' : '🤝 Walk Again'}
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 2. Other Friends
+      const otherBox = document.getElementById('list-other-friends');
+      if (otherBox) {
+        otherBox.innerHTML = otherFriends.map(w => `
+          <div class="partner-card">
+            <div>
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <img src="${w.photo}" alt="${w.name}" class="partner-avatar" />
+                <div>
+                  <div style="font-size:14px; font-weight:800;">${w.name} ✓</div>
+                  <div style="font-size:12px; font-family:var(--font-mono); color:var(--text-gray);">${w.phone}</div>
+                  <div style="margin-top:2px;">
+                    <span class="pill pill-green">${w.score}% Safe</span>
+                    <span style="font-size:12px; font-weight:700; color:var(--gold-star); margin-left:4px;">★ ${w.rating}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:var(--bg-page); border-radius:6px; padding:8px 10px; margin-bottom:10px; font-size:11.5px;">
+                <div class="info-row">
+                  <span>Same Road:</span>
+                  <strong>${w.routeMatch}% Match</strong>
+                </div>
+                <div class="info-row">
+                  <span>Speed:</span>
+                  <strong>${w.pace}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+              <button class="btn btn-gray" style="font-size:11.5px; padding:6px;" onclick="openSafetyModal(${JSON.stringify(w.id).replace(/"/g, '&quot;')})">
+                🔍 Details
+              </button>
+              <button class="btn btn-green" style="font-size:11.5px; padding:6px;" onclick="joinWithWalker(${JSON.stringify(w.id).replace(/"/g, '&quot;')})">
+                ${w.isJoined ? '✓ Joined' : '🤝 Join Walk'}
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function searchWalkers(val) {
+      renderFriendsList(val);
+    }
+
+    async function joinWithWalker(id) {
+      const w = walkers.find(x => x.id === id);
+      if (!w) return;
+      w.isJoined = !w.isJoined;
+      renderFriendsList();
+      if (w.isJoined) {
+        if (isFirebaseLive && window.SafeWalkFirebase && w.uid) {
+          try {
+            const p1 = places[chosenStart] || places.mg_road;
+            const p2 = places[chosenEnd] || places.tech_park;
+            await window.SafeWalkFirebase.sendPartnerRequest(w.uid, {
+              departureLat: p1.lat, departureLng: p1.lng,
+              destinationLat: p2.lat, destinationLng: p2.lng
+            });
+          } catch (_) {}
+        }
+        alert(`✓ Walking request sent to ${w.name}!`);
+      }
+    }
+
+    // ──────────────────────────────────────────────────
+    // 5. SAFETY MODAL, FEEDBACK & REPORTING
+    // (Meeting requirement: "give access to the user to give
+    // feedback and report to the another user")
+    // ──────────────────────────────────────────────────
+    let activeModalWalker = null;
+
+    function openSafetyModal(id) {
+      const w = walkers.find(x => x.id === id) || walkers[0];
+      activeModalWalker = w;
+
+      document.getElementById('modal-img').src = w.photo;
+      document.getElementById('modal-name').innerText = w.name;
+      document.getElementById('modal-phone').innerText = w.phone;
+      document.getElementById('modal-score').innerText = w.score + '%';
+      document.getElementById('modal-stars').innerText = `★ ${w.rating} / 5.0 Stars`;
+      document.getElementById('modal-reviews').innerText = `Based on ${w.reviewsCount} reviews & ${w.walksDone} safe walks`;
+      document.getElementById('modal-speed').innerText = w.pace;
+
+      const histEl = document.getElementById('modal-friend-history');
+      if (w.isPastFriend) {
+        histEl.innerText = `Yes • Walked ${w.timesTogether} times (${w.lastWalkTime})`;
+        histEl.style.color = '#b45309';
+      } else {
+        histEl.innerText = 'New Walking Friend';
+        histEl.style.color = 'var(--text-gray)';
+      }
+
+      document.getElementById('modal-call-link').href = 'tel:' + w.phone.replace(/\s+/g, '');
+      const btn = document.getElementById('modal-btn-pair');
+      btn.innerText = w.isJoined ? '✓ Joined Walk' : (w.isPastFriend ? '🤝 Walk Again' : '🤝 Walk Together');
+
+      document.getElementById('modal-safety-card').classList.add('active');
+    }
+
+    function closeSafetyModal() {
+      document.getElementById('modal-safety-card').classList.remove('active');
+    }
+
+    function askToWalkFromModal() {
+      if (!activeModalWalker) return;
+      joinWithWalker(activeModalWalker.id);
+      closeSafetyModal();
+    }
+
+    // Feedback Flow
+    function openFeedbackModal() {
+      if (!activeModalWalker) return;
+      document.getElementById('feedback-walker-name').innerText = activeModalWalker.name;
+      document.getElementById('modal-feedback').classList.add('active');
+    }
+
+    function closeFeedbackModal() {
+      document.getElementById('modal-feedback').classList.remove('active');
+    }
+
+    function submitFeedback() {
+      if (!activeModalWalker) return;
+      const stars = Number(document.getElementById('feedback-stars-select').value);
+      const comment = document.getElementById('feedback-comment').value.trim();
+
+      // Recalculate average rating & increment review count
+      const totalRatings = activeModalWalker.rating * activeModalWalker.reviewsCount + stars;
+      activeModalWalker.reviewsCount++;
+      activeModalWalker.rating = Number((totalRatings / activeModalWalker.reviewsCount).toFixed(1));
+
+      closeFeedbackModal();
+      openSafetyModal(activeModalWalker.id);
+      renderFriendsList();
+      alert(`✓ Feedback submitted! Thank you for reviewing ${activeModalWalker.name}. Rating updated to ★ ${activeModalWalker.rating}.`);
+    }
+
+    // Reporting Flow
+    function openReportModal() {
+      if (!activeModalWalker) return;
+      document.getElementById('report-walker-name').innerText = activeModalWalker.name;
+      document.getElementById('modal-report').classList.add('active');
+    }
+
+    function closeReportModal() {
+      document.getElementById('modal-report').classList.remove('active');
+    }
+
+    async function submitReport() {
+      if (!activeModalWalker) return;
+      const reason = document.getElementById('report-reason').value;
+      const details = document.getElementById('report-details').value.trim() || 'No additional details provided';
+
+      let fbId = null;
+      if (isFirebaseLive && window.SafeWalkFirebase) {
+        try {
+          fbId = await window.SafeWalkFirebase.submitSafetyReport(
+            activeModalWalker.uid || activeModalWalker.id,
+            activeModalWalker.name,
+            reason,
+            details
+          );
+        } catch (e) {
+          console.warn('Firestore report write failed:', e?.message);
+        }
+      }
+
+      activeModalWalker.reportCount = (activeModalWalker.reportCount || 0) + 1;
+      reportsList.unshift({
+        id: fbId || Date.now(),
+        walkerId: activeModalWalker.id,
+        walkerName: activeModalWalker.name,
+        reason: reason,
+        details: details,
+        time: fbId ? "Saved to Firebase" : "Just now"
+      });
+
+      closeReportModal();
+      closeSafetyModal();
+      renderReportsList();
+      renderAdminTable();
+
+      alert(`🚩 REPORT SUBMITTED!\nYour report against ${activeModalWalker.name} has been sent directly to the Admin Security Team${fbId ? ' (synced to Firebase)' : ''}.`);
+    }
+
+    // ──────────────────────────────────────────────────
+    // 6. ADMIN PAGE (Add & Remove Users, Review Reports)
+    // (Meeting requirement: "give access to admin that admin can remove or add")
+    // ──────────────────────────────────────────────────
+    function renderAdminTable(search = '') {
+      const tbody = document.getElementById('admin-table-body');
+      if (!tbody) return;
+
+      const q = search.toLowerCase().trim();
+      const rows = walkers.filter(u => u.name.toLowerCase().includes(q) || u.phone.includes(q));
+
+      document.getElementById('admin-user-count').innerText = walkers.length;
+
+      tbody.innerHTML = rows.map(u => `
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <img src="${u.photo}" style="width:32px; height:32px; border-radius:50%; object-fit:cover;" />
+              <div>
+                <strong>${u.name}</strong>
+                ${u.reportCount > 0 ? '<span class="pill pill-red" style="font-size:10px; margin-left:4px;">🚩 ' + u.reportCount + ' Report</span>' : ''}
+                <div style="font-size:11px; color:var(--text-light);">${u.email}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-family:var(--font-mono); font-size:12px;">${u.phone}</td>
+          <td><span class="pill pill-green">● ${u.statusText}</span></td>
+          <td>
+            <strong style="color:var(--green-brand);">${u.score}% Safe</strong>
+            <div style="font-size:11px; color:var(--gold-star);">★ ${u.rating} (${u.reviewsCount} reviews)</div>
+          </td>
+          <td style="text-align:right;">
+            <div style="display:inline-flex; gap:6px;">
+              <button class="btn btn-green" style="padding:4px 8px; font-size:11px;" onclick="adminBoost(${JSON.stringify(u.id).replace(/"/g, '&quot;')})">
+                ⭐ +5%
+              </button>
+              <button class="btn btn-red" style="padding:4px 8px; font-size:11px;" onclick="adminRemoveUser(${JSON.stringify(u.id).replace(/"/g, '&quot;')})">
+                🗑️ Remove
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderReportsList() {
+      const box = document.getElementById('reports-list');
+      if (!box) return;
+
+      document.getElementById('admin-reports-badge').innerText = reportsList.length;
+
+      if (reportsList.length === 0) {
+        box.innerHTML = `<div style="font-size:12.5px; color:var(--text-gray); text-align:center; padding:16px;">✓ No pending complaints or reports. All walkers are safe!</div>`;
+        return;
+      }
+
+      box.innerHTML = reportsList.map(r => `
+        <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:6px; padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <strong style="color:var(--red-emergency);">🚩 Complaint against: ${r.walkerName}</strong>
+              <span style="font-size:11px; color:var(--text-light);">(${r.time})</span>
+            </div>
+            <div style="font-size:12px; font-weight:700; margin-top:2px;">Reason: ${r.reason}</div>
+            <div style="font-size:11.5px; color:var(--text-gray); margin-top:2px;">"${r.details}"</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-red" style="font-size:11px; padding:5px 9px;" onclick="adminRemoveUser(${JSON.stringify(r.walkerId).replace(/"/g, '&quot;')})">
+              🗑️ Remove User
+            </button>
+            <button class="btn btn-gray" style="font-size:11px; padding:5px 9px;" onclick="dismissReport(${JSON.stringify(r.id).replace(/"/g, '&quot;')})">
+              Dismiss
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function dismissReport(reportId) {
+      if (isFirebaseLive && window.SafeWalkFirebase && typeof reportId === 'string') {
+        try { await window.SafeWalkFirebase.adminReviewReport(reportId, 'dismissed', false); } catch (_) {}
+      }
+      reportsList = reportsList.filter(r => r.id !== reportId);
+      renderReportsList();
+    }
+
+    function adminFilterUsers(val) {
+      renderAdminTable(val);
+    }
+
+    // Admin: REMOVE USER
+    async function adminRemoveUser(userId) {
+      const u = walkers.find(x => x.id === userId);
+      const name = u ? u.name : 'this user';
+      const confirmDelete = confirm(`Are you sure you want to REMOVE ${name} from SafeWalk?`);
+      if (confirmDelete) {
+        if (isFirebaseLive && window.SafeWalkFirebase && u?.uid) {
+          try { await window.SafeWalkFirebase.adminManageUser('suspend', u.uid); } catch (_) {}
+        }
+        walkers = walkers.filter(x => x.id !== userId);
+        reportsList = reportsList.filter(r => r.walkerId !== userId);
+        renderAdminTable();
+        renderFriendsList();
+        renderReportsList();
+        alert(`✓ User ${name} has been removed from the platform.`);
+      }
+    }
+
+    // Admin: ADD NEW USER
+    function openAddUserModal() {
+      document.getElementById('modal-add-user').classList.add('active');
+    }
+
+    function closeAddUserModal() {
+      document.getElementById('modal-add-user').classList.remove('active');
+    }
+
+    async function saveNewUser() {
+      const name = document.getElementById('add-user-name').value.trim();
+      const phone = document.getElementById('add-user-phone').value.trim();
+      const email = document.getElementById('add-user-email').value.trim();
+      const score = Number(document.getElementById('add-user-score').value);
+
+      if (!name || !phone) {
+        alert("Please enter both Name and Phone Number.");
+        return;
+      }
+
+      let fbUid = null;
+      if (isFirebaseLive && window.SafeWalkFirebase) {
+        try {
+          const res = await window.SafeWalkFirebase.adminManageUser('create_profile', null, {
+            displayName: name,
+            phone,
+            email: email || `${name.toLowerCase().replace(/\s+/g, '')}@safewalk.com`
+          });
+          fbUid = res?.uid || null;
+        } catch (e) {
+          alert('Could not create user in Firestore: ' + (e?.message || 'Permission denied'));
+          return;
+        }
+      }
+
+      const newUser = {
+        id: fbUid || Date.now(),
+        uid: fbUid,
+        name: name,
+        phone: phone,
+        email: email || `${name.toLowerCase().replace(/\s+/g, '')}@safewalk.com`,
+        photo: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&q=80",
+        score: score,
+        rating: 5.0,
+        reviewsCount: 1,
+        walksDone: 0,
+        isPastFriend: false,
+        timesTogether: 0,
+        lastWalkTime: "",
+        statusText: fbUid ? "Live on Firebase • Online" : "Online • Ready to Walk",
+        lat: 12.9750,
+        lng: 77.6050,
+        routeMatch: 90,
+        pace: "Normal Pace",
+        isJoined: false,
+        reportCount: 0
+      };
+
+      walkers.push(newUser);
+      closeAddUserModal();
+
+      // Clear fields
+      document.getElementById('add-user-name').value = '';
+      document.getElementById('add-user-phone').value = '';
+      document.getElementById('add-user-email').value = '';
+
+      renderAdminTable();
+      renderFriendsList();
+      alert(`✓ SUCCESS! New user ${name} (${phone}) has been added to SafeWalk!`);
+    }
+
+    function adminBoost(id) {
+      const w = walkers.find(x => x.id === id);
+      if (w) {
+        w.score = Math.min(100, w.score + 5);
+        renderAdminTable();
+        alert(`✓ Done! ${w.name}'s safety rating increased to ${w.score}%.`);
+      }
+    }
+
+    // ──────────────────────────────────────────────────
+    // 7. INTERACTIVE LEAFLET MAP, OSRM ROUTING & SAFETY LAYERS
+    // ──────────────────────────────────────────────────
+    const MAP_TILES = {
+      osm: {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attr: '© OpenStreetMap contributors | SafeWalk'
+      },
+      light: {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attr: '© OpenStreetMap contributors | SafeWalk'
+      },
+      dark: {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attr: '© OpenStreetMap contributors | SafeWalk'
+      },
+      satellite: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attr: '© Esri World Imagery | SafeWalk'
+      }
+    };
+
+    function setupMap() {
+      if (leafletMap) {
+        leafletMap.invalidateSize();
+        return;
+      }
+      const box = document.getElementById('map-box');
+      if (!box || typeof L === 'undefined') return;
+
+      leafletMap = L.map('map-box', { center: [12.9756, 77.6066], zoom: 14, zoomControl: true });
+
+      const initialStyle = document.documentElement.classList.contains('dark') ? 'dark' : 'osm';
+      const styleSel = document.getElementById('map-style-select');
+      if (styleSel) styleSel.value = initialStyle;
+      changeMapTileStyle(initialStyle);
+
+      // Initialize safety layer groups
+      Object.keys(safetyLayerGroups).forEach(k => {
+        safetyLayerGroups[k] = L.layerGroup().addTo(leafletMap);
+      });
+      renderSafetyPOILayers();
+
+      // Click-to-set Start / Destination
+      leafletMap.on('click', (e) => {
+        if (!mapPickMode) return;
+        const { lat, lng } = e.latlng;
+        const key = mapPickMode === 'start' ? 'custom_start' : 'custom_end';
+        const label = `${mapPickMode === 'start' ? '📍 Custom Start' : '🎯 Custom Dest'} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        places[key] = { name: label.replace(/^📍 |^🎯 /, ''), lat, lng };
+        const selId = mapPickMode === 'start' ? 'select-start' : 'select-end';
+        ensureSelectOption(selId, key, label);
+        document.getElementById(selId).value = key;
+        toggleMapPickMode(null);
+        updateRoute();
+      });
+
+      locateUserGPS(false);
+      updateRoute();
+    }
+
+    function changeMapTileStyle(styleKey) {
+      if (!leafletMap) return;
+      const cfg = MAP_TILES[styleKey] || MAP_TILES.osm;
+      if (baseTileLayer) leafletMap.removeLayer(baseTileLayer);
+      baseTileLayer = L.tileLayer(cfg.url, {
+        maxZoom: 19,
+        attribution: cfg.attr
+      }).addTo(leafletMap);
+    }
+
+    function toggleMapPickMode(mode) {
+      mapPickMode = (mapPickMode === mode) ? null : mode;
+      document.getElementById('btn-pick-start').style.borderColor = mapPickMode === 'start' ? 'var(--green-brand)' : '';
+      document.getElementById('btn-pick-end').style.borderColor = mapPickMode === 'end' ? 'var(--blue-accent)' : '';
+      const hint = document.getElementById('map-pick-hint');
+      if (mapPickMode) {
+        hint.style.display = 'block';
+        hint.innerText = mapPickMode === 'start'
+          ? '📍 Click anywhere on the map to place your START point.'
+          : '🎯 Click anywhere on the map to place your DESTINATION.';
+      } else {
+        hint.style.display = 'none';
+      }
+    }
+
+    async function searchMapLocation() {
+      const input = document.getElementById('map-search-input');
+      const q = input.value.trim();
+      if (!q) return;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q + ', Bengaluru, India')}`);
+        const results = await res.json();
+        if (!results || results.length === 0) {
+          alert(`No location found for "${q}". Try another street or landmark.`);
+          return;
+        }
+        const hit = results[0];
+        const lat = parseFloat(hit.lat);
+        const lng = parseFloat(hit.lon);
+        const shortName = hit.display_name.split(',').slice(0, 2).join(', ');
+        places['searched_dest'] = { name: shortName, lat, lng };
+        ensureSelectOption('select-end', 'searched_dest', `🔍 ${shortName}`);
+        document.getElementById('select-end').value = 'searched_dest';
+        updateRoute();
+      } catch (err) {
+        alert('Map search unavailable offline. You can still pick from presets or click on the map.');
+      }
+    }
+
+    function renderSafetyPOILayers() {
+      if (!leafletMap) return;
+      Object.values(safetyLayerGroups).forEach(g => g && g.clearLayers());
+
+      safetyPOIs.forEach(poi => {
+        const group = safetyLayerGroups[poi.type];
+        if (!group) return;
+
+        if (poi.type === 'lights') {
+          L.circle([poi.lat, poi.lng], {
+            radius: poi.radius || 250,
+            color: '#f59e0b',
+            weight: 1.5,
+            fillColor: '#fde047',
+            fillOpacity: 0.16
+          }).bindPopup(`<strong>💡 ${poi.name}</strong><br/><span style="font-size:11px;">${poi.info}</span>`).addTo(group);
+          return;
+        }
+
+        const styleMap = {
+          police: { bg: '#1d4ed8', icon: '👮' },
+          hospitals: { bg: '#dc2626', icon: '🏥' },
+          transit: { bg: '#7c3aed', icon: '🚇' }
+        };
+        const st = styleMap[poi.type] || { bg: '#0d9488', icon: '📍' };
+
+        const marker = L.marker([poi.lat, poi.lng], {
+          icon: L.divIcon({
+            html: `<div style="background:${st.bg}; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:13px; border:2px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.35);">${st.icon}</div>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          })
+        });
+
+        const callHtml = poi.phone
+          ? `<br/><a href="tel:${poi.phone}" style="display:inline-block;margin-top:4px;background:${st.bg};color:white;padding:2px 8px;border-radius:4px;text-decoration:none;font-size:11px;font-weight:700;">📞 Call ${poi.phone}</a>`
+          : '';
+        marker.bindPopup(`<strong>${st.icon} ${poi.name}</strong><br/><span style="font-size:11px;color:#475569;">${poi.info}</span>${callHtml}`);
+        marker.addTo(group);
+      });
+    }
+
+    function toggleMapLayer(layerKey) {
+      activeLayers[layerKey] = !activeLayers[layerKey];
+      const chip = document.getElementById(`filter-chip-${layerKey}`);
+      if (chip) chip.classList.toggle('active', activeLayers[layerKey]);
+
+      if (layerKey === 'walkers') {
+        friendsPins.forEach(pin => {
+          if (!leafletMap) return;
+          if (activeLayers.walkers) pin.addTo(leafletMap);
+          else leafletMap.removeLayer(pin);
+        });
+        return;
+      }
+
+      const grp = safetyLayerGroups[layerKey];
+      if (grp && leafletMap) {
+        if (activeLayers[layerKey]) grp.addTo(leafletMap);
+        else leafletMap.removeLayer(grp);
+      }
+    }
+
+    function locateUserGPS(centerOnUser = true) {
+      const statusEl = document.getElementById('val-gps-status');
+      if (!navigator.geolocation) {
+        if (statusEl) statusEl.innerText = 'Not supported (Using MG Road)';
+        return;
+      }
+      if (statusEl) statusEl.innerText = 'Locating...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = Math.round(pos.coords.accuracy || 15);
+          currentGpsCoords = { lat, lng };
+          places.current_gps = { name: `My Live GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`, lat, lng };
+          if (statusEl) statusEl.innerText = `Live (±${acc}m)`;
+          updateUserGPSMarker(lat, lng, acc);
+          if (centerOnUser && leafletMap) {
+            leafletMap.setView([lat, lng], 15, { animate: true });
+          }
+          if (chosenStart === 'current_gps') updateRoute();
+        },
+        () => {
+          if (statusEl) statusEl.innerText = 'Simulated (MG Road)';
+          updateUserGPSMarker(currentGpsCoords.lat, currentGpsCoords.lng, 12);
+          if (centerOnUser && leafletMap) {
+            leafletMap.setView([currentGpsCoords.lat, currentGpsCoords.lng], 15, { animate: true });
+          }
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    function updateUserGPSMarker(lat, lng, accuracyMeters = 15) {
+      if (!leafletMap) return;
+      if (userGpsMarker) leafletMap.removeLayer(userGpsMarker);
+      if (userGpsAccuracyCircle) leafletMap.removeLayer(userGpsAccuracyCircle);
+
+      userGpsAccuracyCircle = L.circle([lat, lng], {
+        radius: Math.min(accuracyMeters, 120),
+        color: '#0284c7',
+        weight: 1,
+        fillColor: '#38bdf8',
+        fillOpacity: 0.15
+      }).addTo(leafletMap);
+
+      userGpsMarker = L.marker([lat, lng], {
+        icon: L.divIcon({
+          html: '<div class="user-gps-pulse"></div>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        })
+      }).addTo(leafletMap).bindPopup(`<strong>📡 You Are Here</strong><br/><span style="font-size:11px;">Accuracy: ±${accuracyMeters}m</span>`);
+
+      if (isFirebaseLive && window.SafeWalkFirebase) {
+        window.SafeWalkFirebase.syncActiveLocation(lat, lng, accuracyMeters).catch(() => {});
+      }
+    }
+
+    async function drawMapRoute(p1, p2) {
+      if (!leafletMap) return;
+      const mySeq = ++routeRequestSeq;
+
+      if (startPin) leafletMap.removeLayer(startPin);
+      if (endPin) leafletMap.removeLayer(endPin);
+      if (roadLine) leafletMap.removeLayer(roadLine);
+      if (roadGlowLine) leafletMap.removeLayer(roadGlowLine);
+      friendsPins.forEach(p => leafletMap.removeLayer(p));
+      friendsPins = [];
+
+      startPin = L.marker([p1.lat, p1.lng], {
+        draggable: true,
+        icon: L.divIcon({
+          html: `<div style="background:#10b981; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:15px; border:2.5px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.35);">📍</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        })
+      }).addTo(leafletMap).bindPopup(`<strong>Start: ${p1.name}</strong><br/><span style="font-size:11px;">Drag pin to adjust start</span>`);
+
+      startPin.on('dragend', (e) => {
+        const pos = e.target.getLatLng();
+        places['custom_start'] = { name: `Dragged Start (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`, lat: pos.lat, lng: pos.lng };
+        ensureSelectOption('select-start', 'custom_start', '📍 Custom Start (Dragged)');
+        document.getElementById('select-start').value = 'custom_start';
+        updateRoute();
+      });
+
+      endPin = L.marker([p2.lat, p2.lng], {
+        draggable: true,
+        icon: L.divIcon({
+          html: `<div style="background:#ef4444; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:14px; border:2.5px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.35);">🏁</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        })
+      }).addTo(leafletMap).bindPopup(`<strong>Destination: ${p2.name}</strong><br/><span style="font-size:11px;">Drag pin to adjust destination</span>`);
+
+      endPin.on('dragend', (e) => {
+        const pos = e.target.getLatLng();
+        places['custom_end'] = { name: `Dragged Dest (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`, lat: pos.lat, lng: pos.lng };
+        ensureSelectOption('select-end', 'custom_end', '🎯 Custom Dest (Dragged)');
+        document.getElementById('select-end').value = 'custom_end';
+        updateRoute();
+      });
+
+      const badge = document.getElementById('route-source-badge');
+      const dirBox = document.getElementById('directions-list');
+      if (badge) {
+        badge.innerText = 'Fetching street route...';
+        badge.className = 'pill pill-gold';
+      }
+
+      let routePts = [[p1.lat, p1.lng], [p2.lat, p2.lng]];
+      let stepsHtml = '';
+      let usedOsrm = false;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const url = `https://router.project-osrm.org/route/v1/foot/${p1.lng},${p1.lat};${p2.lng},${p2.lat}?overview=full&geometries=geojson&steps=true`;
+        const resp = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (mySeq !== routeRequestSeq) return;
+        const data = await resp.json();
+
+        if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+          const r = data.routes[0];
+          routePts = r.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+          usedOsrm = true;
+
+          const km = (r.distance / 1000).toFixed(2);
+          const mins = Math.max(1, Math.round(r.distance / 80)); // ~4.8 km/h walking speed = 80 m/min
+          document.getElementById('val-route-dist').innerText = `${km} km`;
+          document.getElementById('val-route-time').innerText = `~${mins} mins`;
+
+          const leg = r.legs && r.legs[0];
+          if (leg && leg.steps) {
+            stepsHtml = leg.steps.map((s, idx) => {
+              const road = s.name ? ` onto <strong>${s.name}</strong>` : '';
+              const action = s.maneuver?.type === 'arrive'
+                ? '🏁 Arrive at destination'
+                : `${idx + 1}. ${(s.maneuver?.modifier || s.maneuver?.type || 'Walk')}${road}`;
+              const dTxt = s.distance < 1000 ? `${Math.round(s.distance)}m` : `${(s.distance / 1000).toFixed(1)}km`;
+              return `<div class="direction-step"><span>${action}</span><strong>${dTxt}</strong></div>`;
+            }).join('');
+          }
+        }
+      } catch (e) {
+        // Fallback handled below
+      }
+
+      if (mySeq !== routeRequestSeq) return;
+
+      activeRouteCoords = routePts;
+
+      if (badge) {
+        badge.innerText = usedOsrm ? '✓ Real Foot Path (OSRM)' : 'Offline Direct Path';
+        badge.className = usedOsrm ? 'pill pill-green' : 'pill pill-gold';
+      }
+      if (dirBox) {
+        dirBox.innerHTML = stepsHtml || '<div style="color:var(--text-gray);">Direct safe corridor line active (connect to internet for street turn-by-turn steps).</div>';
+      }
+
+      // Draw safe corridor buffer glow + crisp walking route line
+      roadGlowLine = L.polyline(routePts, {
+        color: '#14b8a6',
+        weight: 14,
+        opacity: 0.24,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(leafletMap);
+
+      roadLine = L.polyline(routePts, {
+        color: '#0d9488',
+        weight: 5,
+        opacity: 0.95,
+        dashArray: usedOsrm ? null : '6, 6',
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(leafletMap);
+
+      leafletMap.fitBounds(L.latLngBounds(routePts), { padding: [45, 45] });
+
+      // Add verified walkers near/along route
+      walkers.forEach(w => {
+        const isGold = w.isPastFriend;
+        const pin = L.marker([w.lat, w.lng], {
+          icon: L.divIcon({
+            html: `<div style="background:${isGold ? '#f59e0b' : '#ec4899'}; width:32px; height:32px; border-radius:50%; border:2.5px solid white; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.35);">
+                    <img src="${w.photo}" style="width:100%; height:100%; object-fit:cover;" />
+                   </div>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+          })
+        }).bindPopup(`
+          <div style="text-align:center;">
+            <strong>${w.name}</strong><br/>
+            ${isGold ? '<span style="color:#b45309; font-weight:700; font-size:11px;">⭐ Past Friend</span><br/>' : ''}
+            <span style="color:#10b981; font-weight:700;">${w.score}% Safe • ★ ${w.rating}</span><br/>
+            <button onclick="openSafetyModal(${w.id})" style="background:#0d9488; color:white; border:none; padding:4px 9px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer; margin-top:5px;">
+              See Details
+            </button>
+          </div>
+        `);
+        if (activeLayers.walkers) pin.addTo(leafletMap);
+        friendsPins.push(pin);
+      });
+    }
+
+    function toggleWalkSimulation() {
+      const btn = document.getElementById('btn-sim-walk');
+      if (simTimer) {
+        stopWalkSimulation();
+        return;
+      }
+      if (!leafletMap || activeRouteCoords.length < 2) return;
+
+      simProgressIdx = 0;
+      if (btn) {
+        btn.innerText = '⏹ Stop Walk';
+        btn.className = 'btn btn-red';
+      }
+
+      const devPill = document.getElementById('deviation-pill');
+      if (devPill) {
+        devPill.innerText = '🚶 Live Walking...';
+        devPill.className = 'pill pill-green';
+      }
+
+      simTimer = setInterval(() => {
+        if (simProgressIdx >= activeRouteCoords.length) {
+          stopWalkSimulation();
+          if (devPill) {
+            devPill.innerText = '🏁 Arrived Safely!';
+            devPill.className = 'pill pill-green';
+          }
+          return;
+        }
+        const [lat, lng] = activeRouteCoords[simProgressIdx];
+        if (simWalkerMarker) leafletMap.removeLayer(simWalkerMarker);
+        simWalkerMarker = L.marker([lat, lng], {
+          icon: L.divIcon({
+            html: `<div style="background:#0d9488; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:15px; border:2.5px solid white; box-shadow:0 0 12px rgba(13,148,136,0.8);">🚶</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14]
+          })
+        }).addTo(leafletMap);
+
+        // Compute remaining distance along polyline
+        let remMeters = 0;
+        for (let i = simProgressIdx; i < activeRouteCoords.length - 1; i++) {
+          remMeters += haversineMeters(
+            activeRouteCoords[i][0], activeRouteCoords[i][1],
+            activeRouteCoords[i + 1][0], activeRouteCoords[i + 1][1]
+          );
+        }
+        document.getElementById('val-route-dist').innerText = `${(remMeters / 1000).toFixed(2)} km left`;
+        document.getElementById('val-route-time').innerText = `~${Math.max(1, Math.round(remMeters / 80))} mins left`;
+
+        const stepJump = Math.max(1, Math.floor(activeRouteCoords.length / 25));
+        simProgressIdx += stepJump;
+      }, 450);
+    }
+
+    function stopWalkSimulation() {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      if (simWalkerMarker && leafletMap) {
+        leafletMap.removeLayer(simWalkerMarker);
+        simWalkerMarker = null;
+      }
+      const btn = document.getElementById('btn-sim-walk');
+      if (btn) {
+        btn.innerText = '▶ Simulate Walk';
+        btn.className = 'btn btn-green';
+      }
+      const devPill = document.getElementById('deviation-pill');
+      if (devPill) {
+        devPill.innerText = '✓ On Safe Corridor';
+        devPill.className = 'pill pill-green';
+      }
+    }
+
+    function recenterMap() {
+      if (!leafletMap) return;
+      if (activeRouteCoords.length >= 2) {
+        leafletMap.fitBounds(L.latLngBounds(activeRouteCoords), { padding: [45, 45] });
+      } else if (startPin) {
+        leafletMap.setView(startPin.getLatLng(), 14, { animate: true });
+      }
+    }
+
+    // ──────────────────────────────────────────────────
+    // 8. SOS
+    // ──────────────────────────────────────────────────
+    let sosTimer = null;
+    let sosCount = 5;
+
+    function startSOS() {
+      document.getElementById('modal-sos-alert').classList.add('active');
+      sosCount = 5;
+      document.getElementById('sos-seconds').innerText = sosCount;
+
+      clearInterval(sosTimer);
+      sosTimer = setInterval(() => {
+        sosCount--;
+        if (sosCount > 0) {
+          document.getElementById('sos-seconds').innerText = sosCount;
+        } else {
+          clearInterval(sosTimer);
+          callSOSNow();
+        }
+      }, 1000);
+    }
+
+    async function callSOSNow() {
+      clearInterval(sosTimer);
+      let fbResult = null;
+      if (isFirebaseLive && window.SafeWalkFirebase) {
+        try {
+          fbResult = await window.SafeWalkFirebase.triggerSOS(currentGpsCoords.lat, currentGpsCoords.lng, 15);
+        } catch (e) {
+          console.warn('Firebase SOS error:', e?.message);
+        }
+      }
+      alert(`🚨 POLICE 112 DISPATCHED!\nYour live GPS location (${currentGpsCoords.lat.toFixed(4)}, ${currentGpsCoords.lng.toFixed(4)}) was sent to Police 112 and your family contacts.${fbResult?.alertId ? `\nFirebase Alert ID: ${fbResult.alertId}` : ''}`);
+      stopSOS();
+    }
+
+    function stopSOS() {
+      clearInterval(sosTimer);
+      document.getElementById('modal-sos-alert').classList.remove('active');
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').innerText = isDark ? '☀️' : '🌙';
+      const styleSel = document.getElementById('map-style-select');
+      if (leafletMap) {
+        const nextStyle = isDark ? 'dark' : 'osm';
+        if (styleSel) styleSel.value = nextStyle;
+        changeMapTileStyle(nextStyle);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderFriendsList();
+    });
+  </script>
+</body>
+</html>

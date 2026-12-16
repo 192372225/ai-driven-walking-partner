@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return request.auth.uid == uid;
+    }
+
+    function isValidImage() {
+      return request.resource.contentType.matches('image/.*') &&
+             request.resource.size < 5 * 1024 * 1024; // Max 5MB
+    }
+
+    // Profile photos
+    match /profile_photos/{uid}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(uid) && isValidImage();
+      allow delete: if isOwner(uid);
+    }
+
+    // Report evidence (photos, screenshots submitted with a report)
+    match /report_evidence/{reportId}/{fileName} {
+      // Only the reporter can upload; admins can read
+      allow write: if isAuthenticated() && isValidImage();
+      allow read: if request.auth.token.admin == true;
+    }
+
+    // Deny all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,2762 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>SafeWalk — AI Walking Safety</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #0F172A;
+      color: #F8FAFC;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #1E293B;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #14B8A6;
+    }
+
+    .sos-btn {
+      background: #DC2626;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: #0F172A;
+      border-bottom: 1px solid #334155;
+      overflow-x: auto;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #94A3B8;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: #14B8A6;
+      border-bottom: 2px solid #14B8A6;
+      background: rgba(20, 184, 166, 0.05);
+    }
+
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .route-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .route-select {
+      width: 100%;
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .map-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .chip-btn {
+      background: #0F172A;
+      color: #CBD5E1;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: rgba(20, 184, 166, 0.18);
+      color: #14B8A6;
+      border-color: #14B8A6;
+    }
+
+    /* Interactive Map Container */
+    .map-box {
+      height: 290px;
+      background: #090D16;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    /* Dark theme filter for OpenStreetMap tiles (no API key required) */
+    #mobileMapBox .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
+    #nativeMapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .map-status-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      z-index: 600;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.88);
+      color: #E2E8F0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      pointer-events: none;
+    }
+
+    .gps-pulse-dot {
+      width: 14px;
+      height: 14px;
+      background: #38BDF8;
+      border: 2.5px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-primary {
+      background: #0D9488;
+      color: white;
+      border: none;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: white;
+      border: none;
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* Match cards */
+    .partner-card {
+      border: 1px solid #14B8A6;
+      background: rgba(20, 184, 166, 0.08);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .score-badge {
+      background: #14B8A6;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      float: right;
+    }
+
+    /* Emergency Modal */
+    .sos-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .sos-content {
+      background: #1E293B;
+      border: 2px solid #DC2626;
+      border-radius: 24px;
+      padding: 24px;
+      text-align: center;
+      max-width: 340px;
+      width: 100%;
+    }
+
+    .count-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #450A0A;
+      border: 3px solid #DC2626;
+      color: #EF4444;
+      font-size: 2.2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px auto;
+    }
+
+    .auth-pill {
+      background: #0F172A;
+      color: #CBD5E1;
+      border: 1px solid #334155;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94A3B8;
+      margin-bottom: 4px;
+      margin-top: 8px;
+    }
+
+    .field-input {
+      width: 100%;
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: #14B8A6;
+    }
+
+    .sheet-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .sheet-content {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 18px;
+      max-width: 390px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 18px 12px;
+      color: #94A3B8;
+      font-size: 0.8rem;
+      border: 1px dashed #334155;
+      border-radius: 12px;
+    }
+
+    .mini-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      margin-bottom: 10px;
+      border: 1px solid #334155;
+      background: rgba(20, 184, 166, 0.08);
+      color: #CBD5E1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- App Header -->
+  <header>
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+      <span>SafeWalk</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <button id="headerNotifBtn" class="auth-pill" onclick="openNotificationsModal()" title="Notifications">🔔 <span id="notifUnreadBadge">0</span></button>
+      <button id="headerAccountBtn" class="auth-pill" onclick="openAccountModal()">Sign In</button>
+      <button class="sos-btn" onclick="openSOS()">SOS 112</button>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <div class="nav-tabs" id="mainNavTabs">
+    <div class="tab active" data-view="dashboard" onclick="switchView('dashboard')">Home</div>
+    <div class="tab" data-view="partners" onclick="switchView('partners')">Partners</div>
+    <div class="tab" data-view="friends" onclick="switchView('friends')">Connections</div>
+    <div class="tab" data-view="locations" onclick="switchView('locations')">Safe Spots</div>
+    <div class="tab" data-view="history" onclick="switchView('history')">History</div>
+    <div class="tab" data-view="safety" onclick="switchView('safety')">Safety</div>
+    <div class="tab" data-view="profile" onclick="switchView('profile')">Profile</div>
+    <div class="tab" id="adminTabBtn" data-view="admin" style="display:none; color:#A5B4FC;" onclick="switchView('admin')">Admin</div>
+  </div>
+
+  <main id="viewContainer">
+    <!-- View 1: Dashboard / Home & Start Walking -->
+    <div id="dashboardView">
+      <div id="welcomeBanner" class="status-banner" style="margin-bottom:12px;">
+        <div>
+          <div id="welcomeTitle" style="font-weight:700; font-size:0.88rem; color:#F8FAFC;">Welcome to SafeWalk</div>
+          <div id="welcomeSub" style="font-size:0.74rem; color:#94A3B8;">Sign in to start a tracked walking session or discover verified partners.</div>
+        </div>
+        <button id="welcomeActionBtn" class="mini-btn" style="background:#0D9488;" onclick="openAccountModal()">Sign In</button>
+      </div>
+
+      <!-- Active / Start Walking Session Card (Phases 5 & 6) -->
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="font-size:0.92rem; color:#14B8A6;">🚶 Walking Session &amp; Live Sharing</h3>
+          <span id="sessionStatusBadge" style="font-size:0.72rem; font-weight:700; color:#94A3B8;">No Active Walk</span>
+        </div>
+
+        <div id="startSessionControls">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+            <select id="sessionPartnerSelect" class="route-select">
+              <option value="">Solo Walk (Trusted Contacts)</option>
+            </select>
+            <select id="sessionDestSelect" class="route-select" onchange="syncSessionDestToMap()">
+              <option value="tech_park">🏁 Manyata Tech Park</option>
+              <option value="metro_station">🏁 Indiranagar Metro</option>
+              <option value="central_campus">🏁 Residency Campus</option>
+              <option value="forum_mall">🏁 Forum Mall Corner</option>
+              <option value="electronic_city">🏁 Electronic City</option>
+              <option value="mg_road">🏁 MG Road Metro</option>
+              <option value="cubbon_park">🌳 Cubbon Park Track</option>
+              <option value="lalbagh_park">🌳 Lalbagh Walking Track</option>
+            </select>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.76rem; color:#CBD5E1; margin-bottom:10px;">
+            <input id="sessionShareContactsCheck" type="checkbox" checked />
+            Share session &amp; SOS details with my Emergency Contacts
+          </label>
+          <button class="btn-primary" style="padding:10px; font-size:0.86rem;" onclick="startWalkingSession()">Start Walking Session</button>
+        </div>
+
+        <div id="activeSessionControls" style="display:none;">
+          <div id="activeSessionSummary" style="font-size:0.78rem; color:#CBD5E1; line-height:1.5; margin-bottom:10px; background:#0F172A; padding:10px; border-radius:10px; border:1px solid #334155;"></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button id="btnToggleLiveShare" class="btn-secondary" style="padding:10px;" onclick="toggleLiveLocationSharing()">⏸ Stop Sharing</button>
+            <button class="btn-primary" style="background:#DC2626; padding:10px;" onclick="endActiveWalkingSession()">🏁 End Session</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+          <span id="liveNavTitle" style="font-weight:700; font-size:0.9rem; color:#14B8A6;">● Live Safe
+            Navigation</span>
+          <span id="gpsAccuracyLabel" style="font-size:0.75rem; color:#94A3B8;">GPS Ready</span>
+        </div>
+
+        <div class="route-controls">
+          <select id="mobileStartSelect" class="route-select" onchange="updateMobileRoute()">
+            <option value="current_gps">📡 My GPS Location</option>
+            <option value="mg_road" selected>📍 MG Road Metro</option>
+            <option value="indiranagar">📍 Indiranagar 100ft</option>
+            <option value="koramangala">📍 Koramangala 5th</option>
+            <option value="brigade_road">📍 Brigade Road</option>
+            <option value="church_street">📍 Church Street</option>
+            <option value="cubbon_park">🌳 Cubbon Park Track</option>
+            <option value="lalbagh_park">🌳 Lalbagh Walking Track</option>
+          </select>
+          <select id="mobileEndSelect" class="route-select" onchange="updateMobileRoute()">
+            <option value="tech_park" selected>🏁 Manyata Tech Park</option>
+            <option value="metro_station">🏁 Indiranagar Metro</option>
+            <option value="central_campus">🏁 Residency Campus</option>
+            <option value="forum_mall">🏁 Forum Mall Corner</option>
+            <option value="electronic_city">🏁 Electronic City</option>
+            <option value="mg_road">🏁 MG Road Metro</option>
+            <option value="cubbon_park">🌳 Cubbon Park Track</option>
+            <option value="lalbagh_park">🌳 Lalbagh Walking Track</option>
+          </select>
+        </div>
+
+        <div class="map-actions">
+          <button class="chip-btn active" onclick="refreshMobileGPS()">📡 My GPS</button>
+          <button id="btnMobileSim" class="chip-btn" onclick="toggleMobileSim()">▶ Walk Sim</button>
+          <button id="btnLayerPolice" class="chip-btn active" onclick="toggleMobilePoi('police')">👮 Police</button>
+          <button id="btnLayerHosp" class="chip-btn active" onclick="toggleMobilePoi('hospital')">🏥 Hospitals</button>
+          <button class="chip-btn" onclick="fitMobileRoute()">🎯 Fit</button>
+        </div>
+
+        <div id="mobileMapBox" class="map-box">
+          <canvas id="nativeMapCanvas" style="display:none;"></canvas>
+          <div id="mapOverlayLabel" class="map-status-pill">Safe Corridor: MG Road ➔ Tech Park</div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; justify-content:space-between; font-size:0.8rem; color:#CBD5E1;">
+          <span id="mobileDistLabel">Distance: -- km</span>
+          <span id="mobileTimeLabel" style="color:#14B8A6; font-weight:600;">ETA: -- mins</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="switchView('partners')">Find AI Walking Partner</button>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 style="font-size:0.9rem; margin-bottom:10px;">Nearby Emergency Facilities</h3>
+        <div
+          style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #334155; font-size:0.8rem;">
+          <div>
+            <div style="font-weight:600;">Central Police Station</div>
+            <div style="color:#94A3B8; font-size:0.75rem;">0.4 km away • Dial 112</div>
+          </div>
+          <button
+            style="background:#2563EB; color:white; border:none; padding:6px 12px; border-radius:6px; font-size:0.75rem;"
+            onclick="callEmergency('112')">Call 112</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; font-size:0.8rem;">
+          <div>
+            <div style="font-weight:600;">City Hospital Trauma Center</div>
+            <div style="color:#94A3B8; font-size:0.75rem;">0.8 km away • Dial 108</div>
+          </div>
+          <button
+            style="background:#DC2626; color:white; border:none; padding:6px 12px; border-radius:6px; font-size:0.75rem;"
+            onclick="callEmergency('108')">Call 108</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 2: AI Partners -->
+    <div id="partnersView" style="display:none;">
+      <div id="partnersAuthBanner" class="status-banner" style="display:none;">
+        <span>Sign in to discover real nearby walking partners from Firestore.</span>
+        <button class="mini-btn" style="background:#0D9488;" onclick="openAccountModal()">Sign In</button>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <h3 style="font-size:0.95rem; margin-bottom:8px;">Find Walking Partners (Firestore Live Match)</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+          <select id="filterSpeed" class="route-select">
+            <option value="any">Speed: Any</option>
+            <option value="slow">Slow</option>
+            <option value="moderate">Moderate</option>
+            <option value="fast">Fast</option>
+          </select>
+          <select id="filterDistKm" class="route-select">
+            <option value="2">Within 2 km</option>
+            <option value="5" selected>Within 5 km</option>
+            <option value="10">Within 10 km</option>
+            <option value="25">Within 25 km</option>
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+          <select id="filterTime" class="route-select">
+            <option value="any">Time: Any</option>
+            <option value="morning">Morning</option>
+            <option value="evening">Evening</option>
+            <option value="night">Night</option>
+          </select>
+          <select id="filterArea" class="route-select">
+            <option value="any">Location: Any</option>
+            <option value="mg_road">MG Road Metro</option>
+            <option value="indiranagar">Indiranagar 100ft</option>
+            <option value="koramangala">Koramangala 5th</option>
+            <option value="brigade_road">Brigade Road</option>
+            <option value="church_street">Church Street</option>
+            <option value="cubbon_park">Cubbon Park</option>
+          </select>
+        </div>
+        <button class="btn-primary" style="padding:10px; font-size:0.84rem;" onclick="searchRealPartners()">Search Nearby Partners</button>
+      </div>
+
+      <div id="incomingRequestsBox" style="margin-bottom:12px;"></div>
+      <div id="outgoingRequestsBox" style="margin-bottom:12px;"></div>
+      <div id="acceptedPartnersBox" style="margin-bottom:12px;"></div>
+      <h3 style="font-size:0.92rem; margin-bottom:8px;">Available Walking Partners</h3>
+      <div id="realPartnersList">
+        <div class="empty-state">Sign in and tap "Search Nearby Partners" to load verified walkers.</div>
+      </div>
+    </div>
+
+    <!-- View 3: Safety Center -->
+    <div id="safetyView" style="display:none;">
+      <div class="card" style="border-color:#DC2626; background:rgba(220, 38, 38, 0.1); margin-bottom:14px;">
+        <h3 style="color:#EF4444; font-size:1.1rem; margin-bottom:6px;">National Emergency Dispatch</h3>
+        <p style="font-size:0.8rem; color:#CBD5E1; margin-bottom:14px;">Instant GPS &amp; active walking session broadcast
+          to Indian emergency services &amp; Firestore emergency contacts.</p>
+        <button class="btn-primary" style="background:#DC2626;" onclick="openSOS()">TRIGGER EMERGENCY SOS</button>
+        <div id="sosLastStatus" style="margin-top:10px; font-size:0.75rem; color:#CBD5E1; line-height:1.5;"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <h3 style="font-size:0.9rem; margin-bottom:8px;">Emergency Trusted Contacts</h3>
+        <input id="ecEditId" type="hidden" value="" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+          <input id="ecNameInput" class="field-input" type="text" placeholder="Contact Name" />
+          <input id="ecPhoneInput" class="field-input" type="tel" placeholder="+91 98XXXXXXXX" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr auto auto; gap:6px; margin-bottom:10px;">
+          <input id="ecRelInput" class="field-input" type="text" placeholder="Relation (e.g. Parent, Sister)" />
+          <button id="ecSaveBtn" class="mini-btn" style="background:#0D9488; padding:0 12px;" onclick="saveEmergencyContact()">+ Add</button>
+          <button id="ecCancelEditBtn" class="mini-btn" style="background:#334155; display:none;" onclick="cancelEditEmergencyContact()">Cancel</button>
+        </div>
+        <div id="emergencyContactsList">
+          <div class="empty-state">Sign in to manage emergency contacts.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="font-size:0.9rem;">Android Permissions &amp; Sensors</h3>
+          <button class="mini-btn" style="background:#334155;" onclick="requestAndroidPerms()">Check / Grant</button>
+        </div>
+        <div id="androidPermStatus" style="font-size:0.76rem; color:#94A3B8;">Checking device permissions...</div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:0.9rem; margin-bottom:12px;">Official Indian Helplines</h3>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <span>National Police Control</span>
+          <a href="tel:112" style="color:#14B8A6; font-weight:700; text-decoration:none;">Dial 112</a>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <span>Women in Distress Helpline</span>
+          <a href="tel:1091" style="color:#14B8A6; font-weight:700; text-decoration:none;">Dial 1091</a>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Ambulance / Medical Response</span>
+          <a href="tel:108" style="color:#14B8A6; font-weight:700; text-decoration:none;">Dial 108</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 4: Connections & Friends -->
+    <div id="friendsView" style="display:none;">
+      <div id="friendsAuthBanner" class="status-banner" style="display:none;">
+        <span>Sign in to manage friends and connections in Firestore.</span>
+        <button class="mini-btn" style="background:#0D9488;" onclick="openAccountModal()">Sign In</button>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <h3 style="font-size:0.9rem; margin-bottom:8px;">Friends &amp; Friend Requests</h3>
+        <div style="display:grid; grid-template-columns:1fr auto; gap:6px; margin-bottom:10px;">
+          <input id="friendEmailInput" class="field-input" type="email" placeholder="Friend's registered email..." />
+          <button class="mini-btn" style="background:#0284C7; padding:0 12px;" onclick="sendFriendRequestByEmail()">Add Friend</button>
+        </div>
+        <div id="incomingFriendReqList" style="margin-bottom:10px;"></div>
+        <div id="friendsListBox">
+          <div class="empty-state">No friends connected yet.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:0.9rem; margin-bottom:8px;">Previous Walking Partners</h3>
+        <div id="previousPartnersList">
+          <div class="empty-state">Complete a walking session to see previous partners here.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 5: Safe Walking Locations & Ratings (Phase 10) -->
+    <div id="locationsView" style="display:none;">
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="font-size:0.95rem; color:#14B8A6;">Safe Walking Locations Discovery</h3>
+          <button class="mini-btn" style="background:#334155;" onclick="discoverNearbySafePlaces()">🔄 Refresh Nearby</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <button class="chip-btn active" onclick="filterSafeSpots('all', this)">All</button>
+          <button class="chip-btn" onclick="filterSafeSpots('park', this)">🌳 Parks</button>
+          <button class="chip-btn" onclick="filterSafeSpots('track', this)">🏃 Tracks</button>
+          <button class="chip-btn" onclick="filterSafeSpots('area', this)">🚶 Public Areas</button>
+          <button class="chip-btn" onclick="filterSafeSpots('bus', this)">🚌 Bus Stops</button>
+        </div>
+        <div id="safeSpotsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="font-size:0.9rem;">Location Safety Ratings &amp; Reviews</h3>
+          <span id="locRatingAvgPill" style="font-size:0.74rem; color:#F59E0B; font-weight:700;">★ --</span>
+        </div>
+        <select id="ratingLocationSelect" class="route-select" onchange="loadLocationRatings()">
+          <option value="cubbon_park">🌳 Cubbon Park Walking Track</option>
+          <option value="lalbagh_park">🌳 Lalbagh Botanical Track</option>
+          <option value="mg_road">📍 MG Road Promenade</option>
+          <option value="indiranagar">📍 Indiranagar 100ft Road</option>
+          <option value="brigade_road">🚌 Brigade Road Bus Stop</option>
+          <option value="koramangala">🚌 Koramangala 5th Block Stop</option>
+          <option value="tech_park">🏁 Manyata Tech Park Gate</option>
+        </select>
+
+        <div id="locationRatingSummary" style="font-size:0.75rem; color:#94A3B8; margin:8px 0;">Sign in to view and submit real community safety ratings.</div>
+
+        <div style="display:grid; grid-template-columns:120px 1fr; gap:6px; margin-bottom:8px;">
+          <select id="ratingStarsInput" class="route-select">
+            <option value="5">5 ★ Very Safe</option>
+            <option value="4">4 ★ Safe</option>
+            <option value="3">3 ★ Moderate</option>
+            <option value="2">2 ★ Caution</option>
+            <option value="1">1 ★ Unsafe</option>
+          </select>
+          <input id="ratingReviewInput" class="field-input" type="text" placeholder="Lighting, crowd, track surface..." />
+        </div>
+        <button class="btn-primary" style="padding:10px; font-size:0.82rem;" onclick="submitLocationRating()">Submit Location Rating</button>
+        <div id="locationRatingsList" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- View 6: Walking History (Phase 8) -->
+    <div id="historyView" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:0.95rem; color:#14B8A6;">Walking History</h3>
+          <button class="mini-btn" style="background:#334155;" onclick="loadWalkingHistory()">🔄 Refresh</button>
+        </div>
+        <div id="walkingHistoryList">
+          <div class="empty-state">Sign in and complete a walking session to view history.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 7: My Profile & Settings (Phases 1, 2 & 12) -->
+    <div id="profileView" style="display:none;">
+      <div class="card">
+        <h3 style="font-size:0.95rem; color:#14B8A6; margin-bottom:10px;">My Profile &amp; Walking Settings</h3>
+        <div id="profileTabContent">
+          <div class="empty-state">Sign in to view and edit your profile.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 8: Admin Panel (Shown only for role === 'admin') -->
+    <div id="adminView" style="display:none;">
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="font-size:0.95rem; color:#A5B4FC;">🛡️ Admin: Registered Users (Firestore)</h3>
+          <button class="mini-btn" style="background:#4F46E5;" onclick="loadAdminPanelData()">🔄 Refresh</button>
+        </div>
+        <div id="adminUsersList">
+          <div class="empty-state">Loading users...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:0.95rem; color:#FCA5A5; margin-bottom:8px;">🚩 Safety Reports</h3>
+        <div id="adminReportsList">
+          <div class="empty-state">No safety reports found.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Notifications Modal (Phase 11) -->
+  <div id="notificationsModal" class="sheet-modal">
+    <div class="sheet-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:1rem; color:#14B8A6;">🔔 Notifications</h3>
+        <div style="display:flex; gap:6px;">
+          <button class="mini-btn" style="background:#0D9488;" onclick="markAllNotificationsRead()">Mark All Read</button>
+          <button class="mini-btn" style="background:#334155;" onclick="document.getElementById('notificationsModal').style.display='none'">✕</button>
+        </div>
+      </div>
+      <div id="notificationsList" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="empty-state">No notifications yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account / Profile Modal -->
+  <div id="accountModal" class="sheet-modal">
+    <div class="sheet-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 id="accountModalTitle" style="font-size:1rem; color:#14B8A6;">SafeWalk Account</h3>
+        <button class="mini-btn" style="background:#334155;" onclick="closeAccountModal()">✕</button>
+      </div>
+
+      <!-- Auth Form (Shown when signed out) -->
+      <div id="authFormsBox">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
+          <button id="tabAuthLogin" class="mini-btn" style="background:#0D9488;" onclick="setAuthTab('login')">Sign In</button>
+          <button id="tabAuthReg" class="mini-btn" style="background:#334155;" onclick="setAuthTab('register')">Register</button>
+        </div>
+        <div id="authNameGroup" style="display:none;">
+          <label class="field-label">Full Name</label>
+          <input id="authName" class="field-input" type="text" placeholder="Your full name" />
+          <label class="field-label">Age (18+)</label>
+          <input id="authAge" class="field-input" type="number" min="18" max="100" value="24" />
+        </div>
+        <label class="field-label">Email Address</label>
+        <input id="authEmail" class="field-input" type="email" placeholder="you@example.com" />
+        <label class="field-label">Password</label>
+        <input id="authPassword" class="field-input" type="password" placeholder="At least 6 characters" />
+        <div id="authStatusMsg" style="font-size:0.75rem; color:#F87171; margin-top:8px; min-height:16px;"></div>
+        <button id="btnAuthSubmit" class="btn-primary" style="margin-top:8px; padding:11px;" onclick="submitAuth()">Sign In</button>
+        <button class="btn-secondary" style="margin-top:8px; padding:9px; font-size:0.78rem;" onclick="resetPasswordFlow()">Forgot Password?</button>
+      </div>
+
+      <!-- Profile Editor (Shown when signed in) -->
+      <div id="profileFormBox" style="display:none;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <img id="profileAvatarPreview" src="" alt="Avatar" style="width:48px; height:48px; border-radius:50%; object-fit:cover; background:#0F172A; border:2px solid #14B8A6;" />
+          <div style="flex:1;">
+            <div id="profileEmailLabel" style="font-size:0.76rem; color:#94A3B8;"></div>
+            <label style="display:inline-block; margin-top:4px; font-size:0.72rem; color:#14B8A6; font-weight:700; cursor:pointer;">
+              Upload Profile Photo
+              <input id="profilePhotoInput" type="file" accept="image/*" style="display:none;" onchange="uploadProfilePhoto(this)" />
+            </label>
+          </div>
+        </div>
+        <label class="field-label">Display Name</label>
+        <input id="profName" class="field-input" type="text" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Age</label>
+            <input id="profAge" class="field-input" type="number" min="18" max="100" />
+          </div>
+          <div>
+            <label class="field-label">Gender (Optional)</label>
+            <select id="profGender" class="route-select">
+              <option value="">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="non_binary">Non-binary</option>
+            </select>
+          </div>
+        </div>
+        <label class="field-label">Phone</label>
+        <input id="profPhone" class="field-input" type="tel" placeholder="+91..." />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Walking Speed</label>
+            <select id="profSpeed" class="route-select">
+              <option value="slow">Slow (~3.5 km/h)</option>
+              <option value="moderate">Moderate (~4.8 km/h)</option>
+              <option value="fast">Fast (~5.6 km/h)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Pref. Distance (km)</label>
+            <input id="profDistKm" class="field-input" type="number" min="1" max="20" value="3" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Preferred Time</label>
+            <select id="profTime" class="route-select">
+              <option value="morning">Morning</option>
+              <option value="evening">Evening</option>
+              <option value="night">Night</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Preferred Location</label>
+            <select id="profArea" class="route-select">
+              <option value="mg_road">MG Road Metro</option>
+              <option value="indiranagar">Indiranagar 100ft</option>
+              <option value="koramangala">Koramangala 5th</option>
+              <option value="brigade_road">Brigade Road</option>
+              <option value="church_street">Church Street</option>
+              <option value="cubbon_park">Cubbon Park Track</option>
+              <option value="lalbagh_park">Lalbagh Walking Track</option>
+            </select>
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:0.78rem;">
+          <input id="profDiscoverable" type="checkbox" checked />
+          Discoverable to nearby verified walkers
+        </label>
+        <div id="profSaveMsg" style="font-size:0.74rem; color:#14B8A6; margin-top:6px;"></div>
+        <button class="btn-primary" style="margin-top:8px; padding:10px;" onclick="saveUserProfile()">Save Profile to Firestore</button>
+        <button class="btn-secondary" style="margin-top:8px; padding:9px; background:#7F1D1D;" onclick="logoutUser()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Profile Viewer Modal -->
+  <div id="viewUserModal" class="sheet-modal">
+    <div class="sheet-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:1rem; color:#14B8A6;">Walker Profile</h3>
+        <button class="mini-btn" style="background:#334155;" onclick="document.getElementById('viewUserModal').style.display='none'">✕</button>
+      </div>
+      <div id="viewUserBody" style="font-size:0.82rem; line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <!-- SOS Countdown Overlay -->
+  <div id="sosOverlay" class="sos-modal">
+    <div class="sos-content">
+      <div class="count-circle" id="countdownNum">5</div>
+      <h3 style="font-size:1.2rem; color:#F8FAFC; margin-bottom:8px;">CONFIRM EMERGENCY SOS</h3>
+      <p style="font-size:0.75rem; color:#94A3B8; margin-bottom:16px;">Confirm to send your GPS coordinates to Firestore emergency alerts, notify trusted contacts, and open 112.</p>
+      <button class="btn-primary" style="background:#DC2626; margin-bottom:8px;" onclick="executeSOS()">CONFIRM &amp; SEND SOS</button>
+      <button class="btn-secondary" onclick="closeSOS()">Cancel Alert</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+  <script>
+    const FIREBASE_CFG = {
+      apiKey: 'AIzaSyDD7_DU-MOjxndIKsygiOfW7ySXoJsuwhU',
+      authDomain: 'safewalk-safety-app.firebaseapp.com',
+      projectId: 'safewalk-safety-app',
+      storageBucket: 'safewalk-safety-app.firebasestorage.app',
+      messagingSenderId: '987254168196',
+      appId: '1:987254168196:web:0c056b27688bb4021740d1',
+      measurementId: 'G-K52KK17BZZ'
+    };
+
+    let fbAuth = null, fbDb = null, fbStorage = null, fbFns = null;
+    if (typeof firebase !== 'undefined') {
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+      fbStorage = firebase.storage();
+      fbFns = firebase.app().functions('asia-south1');
+    }
+
+    let currentFbUser = null;
+    let currentUserProfile = null;
+    let currentAuthTab = 'login';
+    let partnerPins = [];
+    let partnerLiveMarker = null;
+    let reqUnsub = null, outReqUnsub = null, friendReqUnsub = null, friendsUnsub = null, contactsUnsub = null;
+    let sessionUnsub = null, notifUnsub = null, partnerLocUnsub = null;
+    let gpsWatchId = null;
+    let activeSession = null;
+    let connectedPartnersCache = [];
+    let activeSafeSpotCat = 'all';
+    let countdownTimer = null;
+    let count = 5;
+
+    const mobilePlaces = {
+      current_gps: { name: 'My GPS Location', lat: 12.9756, lng: 77.6066 },
+      mg_road: { name: 'MG Road Metro', lat: 12.9756, lng: 77.6066 },
+      indiranagar: { name: 'Indiranagar 100ft', lat: 12.9784, lng: 77.6408 },
+      koramangala: { name: 'Koramangala 5th', lat: 12.9352, lng: 77.6245 },
+      brigade_road: { name: 'Brigade Road', lat: 12.9726, lng: 77.6074 },
+      church_street: { name: 'Church Street', lat: 12.9740, lng: 77.6010 },
+      cubbon_park: { name: 'Cubbon Park Track', lat: 12.9764, lng: 77.5929 },
+      lalbagh_park: { name: 'Lalbagh Walking Track', lat: 12.9507, lng: 77.5848 },
+      tech_park: { name: 'Manyata Tech Park', lat: 13.0489, lng: 77.6200 },
+      metro_station: { name: 'Indiranagar Metro', lat: 12.9782, lng: 77.6389 },
+      central_campus: { name: 'Residency Campus', lat: 12.9660, lng: 77.6020 },
+      forum_mall: { name: 'Forum Mall Corner', lat: 12.9345, lng: 77.6110 },
+      electronic_city: { name: 'Electronic City', lat: 12.8452, lng: 77.6602 }
+    };
+
+    const safeWalkingSpots = [
+      { id: 'cubbon_park', cat: 'park', name: 'Cubbon Park Walking Track', lat: 12.9764, lng: 77.5929, desc: 'Shaded public park & 3 km pedestrian loop' },
+      { id: 'lalbagh_park', cat: 'track', name: 'Lalbagh Botanical Track', lat: 12.9507, lng: 77.5848, desc: 'Dedicated morning/evening jogging & walking track' },
+      { id: 'church_street', cat: 'area', name: 'Church Street Promenade', lat: 12.9740, lng: 77.6010, desc: 'Well-lit pedestrian-friendly street with CCTV' },
+      { id: 'mg_road', cat: 'area', name: 'MG Road Boulevard', lat: 12.9756, lng: 77.6066, desc: 'Wide sidewalk, metro access & security patrols' },
+      { id: 'brigade_road', cat: 'bus', name: 'Brigade Road Bus Stop', lat: 12.9726, lng: 77.6074, desc: 'High-footfall transit stop with nearby police beat' },
+      { id: 'koramangala', cat: 'bus', name: 'Koramangala 5th Block Stop', lat: 12.9352, lng: 77.6245, desc: 'Commercial junction bus stop & well-lit walkways' }
+    ];
+
+    const mobilePois = [
+      { type: 'police', name: 'Cubbon Park Police', lat: 12.9785, lng: 77.5990, phone: '112' },
+      { type: 'police', name: 'Ashok Nagar Police', lat: 12.9682, lng: 77.6062, phone: '112' },
+      { type: 'police', name: 'Indiranagar Police', lat: 12.9789, lng: 77.6422, phone: '112' },
+      { type: 'hospital', name: 'Mallya Hospital', lat: 12.9718, lng: 77.5972, phone: '108' },
+      { type: 'hospital', name: 'Hosmat Hospital', lat: 12.9688, lng: 77.6122, phone: '108' }
+    ];
+
+    let mMap = null;
+    let mStartPin = null;
+    let mEndPin = null;
+    let mRouteLine = null;
+    let mUserMarker = null;
+    let mPoiLayers = { police: null, hospital: null };
+    let mPoiVisible = { police: true, hospital: true };
+    let mRoutePts = [];
+    let mSimTimer = null;
+    let mSimIdx = 0;
+    let mSimMarker = null;
+    let mGps = { lat: 12.9756, lng: 77.6066 };
+
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371e3;
+      const p1 = lat1 * Math.PI / 180;
+      const p2 = lat2 * Math.PI / 180;
+      const dp = (lat2 - lat1) * Math.PI / 180;
+      const dl = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function initMobileMap() {
+      const box = document.getElementById('mobileMapBox');
+      if (!box) return;
+
+      if (typeof L !== 'undefined') {
+        mMap = L.map('mobileMapBox', { center: [12.9756, 77.6066], zoom: 14 });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '© OpenStreetMap'
+        }).addTo(mMap);
+
+        mPoiLayers.police = L.layerGroup().addTo(mMap);
+        mPoiLayers.hospital = L.layerGroup().addTo(mMap);
+        mobilePois.forEach(p => {
+          const iconChar = p.type === 'police' ? '👮' : '🏥';
+          const bg = p.type === 'police' ? '#2563EB' : '#DC2626';
+          L.marker([p.lat, p.lng], {
+            icon: L.divIcon({
+              html: `<div style="background:${bg};width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid #fff;">${iconChar}</div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12]
+            })
+          }).bindPopup(`<strong>${p.name}</strong><br/><a href="tel:${p.phone}" style="color:#0D9488;font-weight:700;">Call ${p.phone}</a>`).addTo(mPoiLayers[p.type]);
+        });
+      } else {
+        document.getElementById('nativeMapCanvas').style.display = 'block';
+      }
+
+      refreshMobileGPS(false);
+      updateMobileRoute();
+    }
+
+    function refreshMobileGPS(center = true) {
+      const accEl = document.getElementById('gpsAccuracyLabel');
+      const applyCoords = (lat, lng, label) => {
+        mGps = { lat, lng };
+        mobilePlaces.current_gps = { name: 'My GPS Location', lat, lng };
+        if (accEl) accEl.innerText = label;
+        if (mMap) {
+          if (mUserMarker) mMap.removeLayer(mUserMarker);
+          mUserMarker = L.marker([lat, lng], {
+            icon: L.divIcon({ html: '<div class="gps-pulse-dot"></div>', iconSize: [14, 14], iconAnchor: [7, 7] })
+          }).addTo(mMap).bindPopup('You Are Here');
+          if (center) mMap.setView([lat, lng], 15, { animate: true });
+        } else {
+          drawOfflineCanvasMap();
+        }
+        syncUserLocationToFirestore(lat, lng);
+      };
+
+      if (window.NativeBridge && window.NativeBridge.getNativeCoordinates) {
+        try {
+          const coords = JSON.parse(window.NativeBridge.getNativeCoordinates());
+          if (coords && typeof coords.lat === 'number' && typeof coords.lng === 'number') {
+            applyCoords(coords.lat, coords.lng, 'Native GPS Live');
+            return;
+          }
+        } catch (_) { }
+      }
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => applyCoords(pos.coords.latitude, pos.coords.longitude, `GPS ±${Math.round(pos.coords.accuracy || 12)}m`),
+          () => applyCoords(mGps.lat, mGps.lng, 'GPS Fallback (MG Rd)'),
+          { enableHighAccuracy: true, timeout: 5000 }
+        );
+      } else {
+        applyCoords(mGps.lat, mGps.lng, 'Offline GPS Ready');
+      }
+    }
+
+    window.onNativeLocation = function(lat, lng, acc) {
+      if (typeof lat !== 'number' || typeof lng !== 'number') return;
+      mGps = { lat, lng };
+      mobilePlaces.current_gps = { name: 'My GPS Location', lat, lng };
+      const accEl = document.getElementById('gpsAccuracyLabel');
+      if (accEl) accEl.innerText = `Native GPS ±${Math.round(acc || 10)}m`;
+      if (mMap) {
+        if (mUserMarker) mMap.removeLayer(mUserMarker);
+        mUserMarker = L.marker([lat, lng], {
+          icon: L.divIcon({ html: '<div class="gps-pulse-dot"></div>', iconSize: [14, 14], iconAnchor: [7, 7] })
+        }).addTo(mMap).bindPopup('You Are Here');
+      }
+      syncUserLocationToFirestore(lat, lng);
+    };
+
+    function syncUserLocationToFirestore(lat, lng) {
+      if (!fbDb || !currentFbUser) return;
+      const now = firebase.firestore.FieldValue.serverTimestamp();
+      fbDb.collection('activeLocations').doc(currentFbUser.uid).set({
+        uid: currentFbUser.uid,
+        lat: lat,
+        lng: lng,
+        timestamp: now
+      }, { merge: true }).catch(() => {});
+      // Save coarse 2-decimal (~1.1km) coordinates on profile for privacy-safe matching
+      fbDb.collection('users').doc(currentFbUser.uid).update({
+        approxLat: Math.round(lat * 100) / 100,
+        approxLng: Math.round(lng * 100) / 100,
+        updatedAt: now
+      }).catch(() => {});
+    }
+
+    async function updateMobileRoute() {
+      stopMobileSim();
+      const sKey = document.getElementById('mobileStartSelect').value;
+      const eKey = document.getElementById('mobileEndSelect').value;
+      const p1 = mobilePlaces[sKey] || mobilePlaces.mg_road;
+      const p2 = mobilePlaces[eKey] || mobilePlaces.tech_park;
+
+      document.getElementById('mapOverlayLabel').innerText = `Safe Corridor: ${p1.name} ➔ ${p2.name}`;
+
+      let pts = [[p1.lat, p1.lng], [p2.lat, p2.lng]];
+      let distMeters = haversineMeters(p1.lat, p1.lng, p2.lat, p2.lng);
+
+      if (typeof L !== 'undefined') {
+        try {
+          const ctrl = new AbortController();
+          setTimeout(() => ctrl.abort(), 4500);
+          const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${p1.lng},${p1.lat};${p2.lng},${p2.lat}?overview=full&geometries=geojson`, { signal: ctrl.signal });
+          const data = await res.json();
+          if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+            pts = data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+            distMeters = data.routes[0].distance;
+          }
+        } catch (_) { }
+      }
+
+      mRoutePts = pts;
+      document.getElementById('mobileDistLabel').innerText = `Distance: ${(distMeters / 1000).toFixed(2)} km`;
+      document.getElementById('mobileTimeLabel').innerText = `ETA: ~${Math.max(1, Math.round(distMeters / 80))} mins • Well-lit`;
+
+      if (mMap) {
+        if (mStartPin) mMap.removeLayer(mStartPin);
+        if (mEndPin) mMap.removeLayer(mEndPin);
+        if (mRouteLine) mMap.removeLayer(mRouteLine);
+
+        mStartPin = L.marker([p1.lat, p1.lng], {
+          icon: L.divIcon({
+            html: '<div style="background:#14B8A6;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-size:12px;">📍</div>',
+            iconSize: [24, 24], iconAnchor: [12, 12]
+          })
+        }).addTo(mMap).bindPopup(`Start: ${p1.name}`);
+
+        mEndPin = L.marker([p2.lat, p2.lng], {
+          icon: L.divIcon({
+            html: '<div style="background:#EF4444;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-size:12px;">🏁</div>',
+            iconSize: [24, 24], iconAnchor: [12, 12]
+          })
+        }).addTo(mMap).bindPopup(`Destination: ${p2.name}`);
+
+        mRouteLine = L.polyline(pts, { color: '#14B8A6', weight: 5, opacity: 0.9 }).addTo(mMap);
+        mMap.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
+      } else {
+        drawOfflineCanvasMap();
+      }
+    }
+
+    function drawOfflineCanvasMap() {
+      const canvas = document.getElementById('nativeMapCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(300, rect.width);
+      canvas.height = Math.max(240, rect.height);
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#090D16';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle coordinate grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 28) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      if (mRoutePts.length < 2) return;
+      const allPts = [...mRoutePts, [mGps.lat, mGps.lng]];
+      const lats = allPts.map(p => p[0]);
+      const lngs = allPts.map(p => p[1]);
+      const minLat = Math.min(...lats) - 0.005, maxLat = Math.max(...lats) + 0.005;
+      const minLng = Math.min(...lngs) - 0.005, maxLng = Math.max(...lngs) + 0.005;
+
+      const proj = ([lat, lng]) => [
+        30 + ((lng - minLng) / (maxLng - minLng || 1)) * (canvas.width - 60),
+        canvas.height - 30 - ((lat - minLat) / (maxLat - minLat || 1)) * (canvas.height - 60)
+      ];
+
+      ctx.strokeStyle = 'rgba(20, 184, 166, 0.25)';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      mRoutePts.forEach((pt, i) => {
+        const [x, y] = proj(pt);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = '#14B8A6';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      const [sx, sy] = proj(mRoutePts[0]);
+      const [ex, ey] = proj(mRoutePts[mRoutePts.length - 1]);
+      const [ux, uy] = proj([mGps.lat, mGps.lng]);
+
+      ctx.fillStyle = '#14B8A6'; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(ux, uy, 6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function toggleMobilePoi(type) {
+      mPoiVisible[type] = !mPoiVisible[type];
+      const btnId = type === 'police' ? 'btnLayerPolice' : 'btnLayerHosp';
+      document.getElementById(btnId).classList.toggle('active', mPoiVisible[type]);
+      if (mMap && mPoiLayers[type]) {
+        if (mPoiVisible[type]) mPoiLayers[type].addTo(mMap);
+        else mMap.removeLayer(mPoiLayers[type]);
+      }
+    }
+
+    function fitMobileRoute() {
+      if (mMap && mRoutePts.length >= 2) {
+        mMap.fitBounds(L.latLngBounds(mRoutePts), { padding: [30, 30] });
+      }
+    }
+
+    function toggleMobileSim() {
+      const btn = document.getElementById('btnMobileSim');
+      if (mSimTimer) {
+        stopMobileSim();
+        return;
+      }
+      if (!mMap || mRoutePts.length < 2) return;
+      mSimIdx = 0;
+      btn.classList.add('active');
+      btn.innerText = '⏹ Stop';
+      mSimTimer = setInterval(() => {
+        if (mSimIdx >= mRoutePts.length) {
+          stopMobileSim();
+          return;
+        }
+        const [lat, lng] = mRoutePts[mSimIdx];
+        if (mSimMarker) mMap.removeLayer(mSimMarker);
+        mSimMarker = L.marker([lat, lng], {
+          icon: L.divIcon({
+            html: '<div style="background:#14B8A6;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-size:13px;">🚶</div>',
+            iconSize: [24, 24], iconAnchor: [12, 12]
+          })
+        }).addTo(mMap);
+        mSimIdx += Math.max(1, Math.floor(mRoutePts.length / 20));
+      }, 450);
+    }
+
+    function stopMobileSim() {
+      if (mSimTimer) { clearInterval(mSimTimer); mSimTimer = null; }
+      if (mSimMarker && mMap) { mMap.removeLayer(mSimMarker); mSimMarker = null; }
+      const btn = document.getElementById('btnMobileSim');
+      if (btn) { btn.classList.remove('active'); btn.innerText = '▶ Walk Sim'; }
+    }
+
+    function switchView(viewName) {
+      const views = ['dashboard', 'partners', 'friends', 'locations', 'history', 'safety', 'profile', 'admin'];
+      views.forEach(v => {
+        const el = document.getElementById(`${v}View`);
+        if (el) el.style.display = v === viewName ? 'block' : 'none';
+      });
+
+      document.querySelectorAll('#mainNavTabs .tab').forEach(t => {
+        t.classList.toggle('active', t.getAttribute('data-view') === viewName);
+      });
+
+      if (viewName === 'dashboard' && mMap) setTimeout(() => mMap.invalidateSize(), 150);
+      if (viewName === 'partners' && currentFbUser) searchRealPartners();
+      if (viewName === 'friends' && currentFbUser) loadPreviousPartners();
+      if (viewName === 'locations') { renderSafeSpots(); loadLocationRatings(); }
+      if (viewName === 'history' && currentFbUser) loadWalkingHistory();
+      if (viewName === 'safety') refreshAndroidPerms();
+      if (viewName === 'profile') renderProfileTab();
+      if (viewName === 'admin') loadAdminPanelData();
+    }
+
+    // ─── AUTHENTICATION, PROFILE & STORAGE (PHASE 2) ───────────────
+    function openAccountModal() {
+      document.getElementById('accountModal').style.display = 'flex';
+    }
+    function closeAccountModal() {
+      document.getElementById('accountModal').style.display = 'none';
+    }
+    function setAuthTab(tab) {
+      currentAuthTab = tab;
+      document.getElementById('authNameGroup').style.display = tab === 'register' ? 'block' : 'none';
+      document.getElementById('tabAuthLogin').style.background = tab === 'login' ? '#0D9488' : '#334155';
+      document.getElementById('tabAuthReg').style.background = tab === 'register' ? '#0D9488' : '#334155';
+      document.getElementById('btnAuthSubmit').innerText = tab === 'register' ? 'Create Account' : 'Sign In';
+      document.getElementById('authStatusMsg').innerText = '';
+    }
+
+    async function submitAuth() {
+      if (!fbAuth || !fbDb) {
+        document.getElementById('authStatusMsg').innerText = 'Firebase SDK unavailable offline.';
+        return;
+      }
+      const email = document.getElementById('authEmail').value.trim();
+      const pass = document.getElementById('authPassword').value;
+      const msgEl = document.getElementById('authStatusMsg');
+      msgEl.innerText = '';
+      if (!email || pass.length < 6) {
+        msgEl.innerText = 'Enter a valid email and password (min 6 chars).';
+        return;
+      }
+      try {
+        if (currentAuthTab === 'register') {
+          const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+          const age = Math.max(18, parseInt(document.getElementById('authAge').value || '24', 10));
+          const cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
+          await cred.user.updateProfile({ displayName: name });
+          const now = firebase.firestore.FieldValue.serverTimestamp();
+          await fbDb.collection('users').doc(cred.user.uid).set({
+            uid: cred.user.uid,
+            email: email.toLowerCase(),
+            displayName: name,
+            age: age,
+            ageEligibilityConfirmed: age >= 18,
+            photoURL: null,
+            rating: 0.0,
+            ratingCount: 0,
+            completedWalks: 0,
+            walkingSpeed: 'moderate',
+            preferredDistanceKm: 3,
+            preferredTime: 'evening',
+            preferredArea: 'mg_road',
+            profileCompleted: false,
+            approxLat: Math.round(mGps.lat * 100) / 100,
+            approxLng: Math.round(mGps.lng * 100) / 100,
+            availabilityStatus: 'online',
+            accountStatus: 'active',
+            discoverable: true,
+            createdAt: now,
+            updatedAt: now
+          });
+          await fbDb.collection('userPreferences').doc(cred.user.uid).set({
+            walkingSpeed: 'moderate',
+            preferredDistanceKm: 3,
+            preferredTime: 'evening',
+            preferredArea: 'mg_road',
+            updatedAt: now
+          });
+        } else {
+          await fbAuth.signInWithEmailAndPassword(email, pass);
+        }
+        closeAccountModal();
+        switchView('dashboard');
+      } catch (err) {
+        if (err && (err.code === 'auth/configuration-not-found' || String(err.message).includes('configuration-not-found'))) {
+          msgEl.innerText = 'Firebase Authentication is not enabled yet in Firebase Console (safewalk-safety-app → Authentication → Get Started → Enable Email/Password).';
+        } else {
+          msgEl.innerText = err && err.message ? err.message : 'Authentication failed.';
+        }
+      }
+    }
+
+    async function resetPasswordFlow() {
+      if (!fbAuth) return;
+      const email = document.getElementById('authEmail').value.trim();
+      const msgEl = document.getElementById('authStatusMsg');
+      if (!email) {
+        msgEl.innerText = 'Enter your email above first to reset password.';
+        return;
+      }
+      try {
+        await fbAuth.sendPasswordResetEmail(email);
+        msgEl.style.color = '#14B8A6';
+        msgEl.innerText = 'Password reset email sent! Check your inbox.';
+      } catch (err) {
+        msgEl.style.color = '#F87171';
+        msgEl.innerText = err?.message || 'Could not send reset email.';
+      }
+    }
+
+    async function logoutUser() {
+      if (!fbAuth) return;
+      await fbAuth.signOut();
+      closeAccountModal();
+    }
+
+    async function saveUserProfile() {
+      if (!fbDb || !currentFbUser) return;
+      const msg = document.getElementById('profSaveMsg');
+      msg.innerText = 'Saving...';
+      try {
+        const displayName = document.getElementById('profName').value.trim() || 'SafeWalk User';
+        const age = Math.max(18, parseInt(document.getElementById('profAge').value || '24', 10));
+        const gender = document.getElementById('profGender').value || '';
+        const phone = document.getElementById('profPhone').value.trim();
+        const walkingSpeed = document.getElementById('profSpeed').value;
+        const preferredDistanceKm = Math.max(1, parseInt(document.getElementById('profDistKm').value || '3', 10));
+        const preferredTime = document.getElementById('profTime').value;
+        const preferredArea = document.getElementById('profArea').value;
+        const discoverable = document.getElementById('profDiscoverable').checked;
+        const areaPt = mobilePlaces[preferredArea] || mGps;
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+
+        await currentFbUser.updateProfile({ displayName });
+        await fbDb.collection('users').doc(currentFbUser.uid).update({
+          displayName,
+          age,
+          gender,
+          phone,
+          walkingSpeed,
+          preferredDistanceKm,
+          preferredTime,
+          preferredArea,
+          preferredLocations: [preferredArea],
+          profileCompleted: true,
+          discoverable,
+          approxLat: Math.round(areaPt.lat * 100) / 100,
+          approxLng: Math.round(areaPt.lng * 100) / 100,
+          updatedAt: now
+        });
+        await fbDb.collection('userPreferences').doc(currentFbUser.uid).set({
+          walkingSpeed, preferredDistanceKm, preferredTime, preferredArea, gender, updatedAt: now
+        }, { merge: true });
+        currentUserProfile = { ...currentUserProfile, displayName, age, gender, phone, walkingSpeed, preferredDistanceKm, preferredTime, preferredArea, profileCompleted: true, discoverable };
+        msg.innerText = '✓ Profile saved to Firestore!';
+        document.getElementById('headerAccountBtn').innerText = displayName.split(' ')[0];
+        document.getElementById('welcomeTitle').innerText = `Welcome, ${displayName}!`;
+        renderProfileTab();
+      } catch (err) {
+        msg.innerText = err?.message || 'Save failed.';
+      }
+    }
+
+    function fileToCompressedDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const size = 160;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, size, size);
+            resolve(canvas.toDataURL('image/jpeg', 0.75));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadProfilePhoto(input) {
+      if (!fbDb || !currentFbUser || !input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const msg = document.getElementById('profSaveMsg');
+      if (!file.type || !file.type.startsWith('image/')) {
+        msg.innerText = 'Please select an image file.';
+        return;
+      }
+      if (file.size >= 5 * 1024 * 1024) {
+        msg.innerText = 'Image must be smaller than 5 MB.';
+        return;
+      }
+      msg.innerText = 'Uploading photo...';
+      try {
+        let url = '';
+        if (fbStorage) {
+          try {
+            const ref = fbStorage.ref(`profile_photos/${currentFbUser.uid}/avatar_${Date.now()}.jpg`);
+            await ref.put(file);
+            url = await ref.getDownloadURL();
+          } catch (_) {
+            // Fallback if Firebase Storage bucket is not provisioned on Spark plan
+            url = await fileToCompressedDataUrl(file);
+          }
+        } else {
+          url = await fileToCompressedDataUrl(file);
+        }
+        if (url.length < 1800) {
+          await currentFbUser.updateProfile({ photoURL: url });
+        }
+        await fbDb.collection('users').doc(currentFbUser.uid).update({
+          photoURL: url,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        currentUserProfile = { ...currentUserProfile, photoURL: url };
+        document.getElementById('profileAvatarPreview').src = url;
+        msg.innerText = '✓ Profile photo saved!';
+        renderProfileTab();
+      } catch (err) {
+        msg.innerText = err?.message || 'Photo upload failed.';
+      }
+    }
+
+    function bindAuthListeners() {
+      if (!fbAuth) return;
+      fbAuth.onAuthStateChanged(async (user) => {
+        currentFbUser = user;
+        [reqUnsub, outReqUnsub, friendReqUnsub, friendsUnsub, contactsUnsub, sessionUnsub, notifUnsub, partnerLocUnsub].forEach(u => u && u());
+        reqUnsub = outReqUnsub = friendReqUnsub = friendsUnsub = contactsUnsub = sessionUnsub = notifUnsub = partnerLocUnsub = null;
+        stopGpsWatch();
+
+        const authBanners = ['partnersAuthBanner', 'friendsAuthBanner'];
+        if (!user) {
+          currentUserProfile = null;
+          activeSession = null;
+          document.getElementById('headerAccountBtn').innerText = 'Sign In';
+          document.getElementById('adminTabBtn').style.display = 'none';
+          document.getElementById('welcomeTitle').innerText = 'Welcome to SafeWalk';
+          document.getElementById('welcomeSub').innerText = 'Sign in to start a tracked walking session or discover verified partners.';
+          document.getElementById('welcomeActionBtn').innerText = 'Sign In';
+          document.getElementById('welcomeActionBtn').onclick = openAccountModal;
+          document.getElementById('authFormsBox').style.display = 'block';
+          document.getElementById('profileFormBox').style.display = 'none';
+          document.getElementById('notifUnreadBadge').innerText = '0';
+          authBanners.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'flex'; });
+          document.getElementById('realPartnersList').innerHTML = '<div class="empty-state">Sign in to discover real nearby walking partners from Firestore.</div>';
+          document.getElementById('incomingRequestsBox').innerHTML = '';
+          document.getElementById('outgoingRequestsBox').innerHTML = '';
+          document.getElementById('acceptedPartnersBox').innerHTML = '';
+          document.getElementById('emergencyContactsList').innerHTML = '<div class="empty-state">Sign in to manage emergency contacts.</div>';
+          document.getElementById('friendsListBox').innerHTML = '<div class="empty-state">Sign in to view friends.</div>';
+          document.getElementById('incomingFriendReqList').innerHTML = '';
+          renderSessionUI(null);
+          renderProfileTab();
+          loadLocationRatings();
+          return;
+        }
+
+        authBanners.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+        document.getElementById('authFormsBox').style.display = 'none';
+        document.getElementById('profileFormBox').style.display = 'block';
+        document.getElementById('profileEmailLabel').innerText = user.email || '';
+
+        try {
+          const docRef = fbDb.collection('users').doc(user.uid);
+          const snap = await docRef.get();
+          if (!snap.exists) {
+            const now = firebase.firestore.FieldValue.serverTimestamp();
+            await docRef.set({
+              uid: user.uid,
+              email: (user.email || '').toLowerCase(),
+              displayName: user.displayName || (user.email || 'Walker').split('@')[0],
+              age: 24,
+              rating: 0.0,
+              ratingCount: 0,
+              completedWalks: 0,
+              walkingSpeed: 'moderate',
+              preferredDistanceKm: 3,
+              preferredTime: 'evening',
+              preferredArea: 'mg_road',
+              profileCompleted: false,
+              approxLat: Math.round(mGps.lat * 100) / 100,
+              approxLng: Math.round(mGps.lng * 100) / 100,
+              availabilityStatus: 'online',
+              accountStatus: 'active',
+              discoverable: true,
+              createdAt: now,
+              updatedAt: now
+            });
+          }
+          const finalSnap = await docRef.get();
+          currentUserProfile = finalSnap.data() || {};
+          const dispName = currentUserProfile.displayName || user.displayName || 'Walker';
+          document.getElementById('headerAccountBtn').innerText = dispName.split(' ')[0];
+          document.getElementById('welcomeTitle').innerText = `Welcome, ${dispName}!`;
+          document.getElementById('welcomeSub').innerText = `Speed: ${currentUserProfile.walkingSpeed || 'moderate'} • Pref: ${currentUserProfile.preferredTime || 'evening'} (${currentUserProfile.preferredDistanceKm || 3} km)`;
+          document.getElementById('welcomeActionBtn').innerText = 'Edit Profile';
+          document.getElementById('welcomeActionBtn').onclick = openAccountModal;
+
+          document.getElementById('profName').value = dispName;
+          document.getElementById('profAge').value = currentUserProfile.age || 24;
+          document.getElementById('profGender').value = currentUserProfile.gender || '';
+          document.getElementById('profPhone').value = currentUserProfile.phone || '';
+          document.getElementById('profSpeed').value = currentUserProfile.walkingSpeed || 'moderate';
+          document.getElementById('profDistKm').value = currentUserProfile.preferredDistanceKm || 3;
+          document.getElementById('profTime').value = currentUserProfile.preferredTime || 'evening';
+          document.getElementById('profArea').value = currentUserProfile.preferredArea || 'mg_road';
+          document.getElementById('profDiscoverable').checked = currentUserProfile.discoverable !== false;
+          if (currentUserProfile.photoURL) document.getElementById('profileAvatarPreview').src = currentUserProfile.photoURL;
+
+          const tokenRes = await user.getIdTokenResult();
+          const isAdmin = tokenRes.claims?.admin === true || currentUserProfile.role === 'admin';
+          document.getElementById('adminTabBtn').style.display = isAdmin ? 'block' : 'none';
+
+          if (currentUserProfile.profileCompleted !== true) {
+            document.getElementById('profSaveMsg').innerText = 'Please complete your profile & walking preferences.';
+            openAccountModal();
+          }
+        } catch (e) {
+          console.warn('Profile load failed:', e?.message);
+        }
+
+        syncUserLocationToFirestore(mGps.lat, mGps.lng);
+        subscribePartnerRequests();
+        subscribeFriendsAndContacts();
+        subscribeActiveSessions();
+        subscribeNotifications();
+        searchRealPartners();
+        loadLocationRatings();
+        renderProfileTab();
+      });
+    }
+
+    async function createNotification(targetUid, type, payload) {
+      if (!fbDb || !currentFbUser || !targetUid || targetUid === currentFbUser.uid) return;
+      try {
+        await fbDb.collection('notifications').doc(targetUid).collection('items').add({
+          type,
+          fromUid: currentFbUser.uid,
+          fromName: currentUserProfile?.displayName || currentFbUser.email,
+          payload: payload || {},
+          read: false,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (_) {}
+    }
+
+    // ─── REAL PARTNER MATCHING & REQUESTS (PHASES 3 & 4) ────────────
+    async function searchRealPartners() {
+      const box = document.getElementById('realPartnersList');
+      if (!fbDb || !currentFbUser) {
+        box.innerHTML = '<div class="empty-state">Sign in to discover real nearby walking partners from Firestore.</div>';
+        return;
+      }
+      box.innerHTML = '<div class="empty-state">Searching Firestore for verified nearby walkers...</div>';
+
+      const speedFilter = document.getElementById('filterSpeed').value;
+      const maxKm = parseFloat(document.getElementById('filterDistKm').value || '5');
+      const timeFilter = document.getElementById('filterTime').value;
+      const areaFilter = document.getElementById('filterArea')?.value || 'any';
+
+      try {
+        const snap = await fbDb.collection('users')
+          .where('discoverable', '==', true)
+          .where('accountStatus', '==', 'active')
+          .limit(40)
+          .get();
+
+        partnerPins.forEach(p => mMap && mMap.removeLayer(p));
+        partnerPins = [];
+
+        const candidates = [];
+        snap.forEach(docSnap => {
+          const u = docSnap.data();
+          if (docSnap.id === currentFbUser.uid) return;
+          if (speedFilter !== 'any' && (u.walkingSpeed || 'moderate') !== speedFilter) return;
+          if (timeFilter !== 'any' && (u.preferredTime || 'evening') !== timeFilter) return;
+          if (areaFilter !== 'any' && (u.preferredArea || '') !== areaFilter) return;
+
+          const areaPt = mobilePlaces[u.preferredArea] || null;
+          const uLat = typeof u.approxLat === 'number' ? u.approxLat : (areaPt ? areaPt.lat : mGps.lat);
+          const uLng = typeof u.approxLng === 'number' ? u.approxLng : (areaPt ? areaPt.lng : mGps.lng);
+          const distKm = haversineMeters(mGps.lat, mGps.lng, uLat, uLng) / 1000;
+          if (distKm > maxKm) return;
+
+          let score = 50;
+          score += Math.max(0, 30 * (1 - distKm / maxKm));
+          if ((u.walkingSpeed || 'moderate') === (currentUserProfile?.walkingSpeed || 'moderate')) score += 12;
+          if ((u.preferredTime || 'evening') === (currentUserProfile?.preferredTime || 'evening')) score += 8;
+
+          candidates.push({ uid: docSnap.id, ...u, distKm, matchScore: Math.min(99, Math.round(score)), uLat, uLng });
+        });
+
+        candidates.sort((a, b) => b.matchScore - a.matchScore);
+
+        if (candidates.length === 0) {
+          box.innerHTML = '<div class="empty-state">No real matching walkers found within this radius &amp; preference filter yet.</div>';
+          return;
+        }
+
+        box.innerHTML = candidates.map(c => {
+          const areaName = (mobilePlaces[c.preferredArea]?.name) || c.preferredArea || 'Nearby corridor';
+          return `
+            <div class="partner-card">
+              <span class="score-badge">${c.matchScore}% MATCH</span>
+              <div style="font-weight:700; font-size:0.95rem; margin-bottom:4px;">${escHtml(c.displayName || 'SafeWalk Member')}</div>
+              <div style="font-size:0.78rem; color:#94A3B8; margin-bottom:8px;">★ ${(c.rating || 0).toFixed(1)} • ${c.completedWalks || 0} completed walks • ~${c.distKm.toFixed(1)} km away</div>
+              <div style="font-size:0.75rem; color:#CBD5E1; line-height:1.5;">
+                • Speed: ${escHtml(c.walkingSpeed || 'moderate')} • Time: ${escHtml(c.preferredTime || 'evening')}<br>
+                • Preferred Area: ${escHtml(areaName)}
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+                <button class="btn-secondary" style="padding:9px;" onclick="viewUserProfile('${c.uid}')">View Profile</button>
+                <button class="btn-primary" style="padding:9px;" onclick="proposeWalk('${escAttr(c.displayName || 'Partner')}', '${c.uid}')">Send Request</button>
+              </div>
+            </div>`;
+        }).join('');
+
+        if (mMap) {
+          candidates.forEach(c => {
+            const pin = L.marker([c.uLat, c.uLng], {
+              icon: L.divIcon({
+                html: '<div style="background:#14B8A6;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-size:12px;">🚶</div>',
+                iconSize: [24, 24], iconAnchor: [12, 12]
+              })
+            }).bindPopup(`<strong>${escHtml(c.displayName || 'Walker')}</strong><br/>${c.matchScore}% Match • ~${c.distKm.toFixed(1)} km`).addTo(mMap);
+            partnerPins.push(pin);
+          });
+        }
+      } catch (err) {
+        box.innerHTML = `<div class="empty-state">Error loading partners: ${escHtml(err?.message || 'Firestore error')}</div>`;
+      }
+    }
+
+    function updateSessionPartnerDropdown(acceptedList) {
+      connectedPartnersCache = acceptedList;
+      const sel = document.getElementById('sessionPartnerSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">Solo Walk (Trusted Contacts)</option>' +
+        acceptedList.map(p => `<option value="${p.partnerUid}">${escHtml(p.partnerName)}</option>`).join('');
+      if (prev && acceptedList.some(p => p.partnerUid === prev)) sel.value = prev;
+    }
+
+    function subscribePartnerRequests() {
+      if (!fbDb || !currentFbUser) return;
+      const inBox = document.getElementById('incomingRequestsBox');
+      const outBox = document.getElementById('outgoingRequestsBox');
+      const accBox = document.getElementById('acceptedPartnersBox');
+
+      const refreshAccepted = async () => {
+        const [inAcc, outAcc] = await Promise.all([
+          fbDb.collection('partnerRequests').where('toUid', '==', currentFbUser.uid).where('status', '==', 'accepted').get(),
+          fbDb.collection('partnerRequests').where('fromUid', '==', currentFbUser.uid).where('status', '==', 'accepted').get()
+        ]);
+        const accepted = [];
+        inAcc.forEach(d => accepted.push({ id: d.id, partnerUid: d.data().fromUid, partnerName: d.data().fromName || d.data().fromUid }));
+        outAcc.forEach(d => accepted.push({ id: d.id, partnerUid: d.data().toUid, partnerName: d.data().toName || d.data().toUid }));
+        updateSessionPartnerDropdown(accepted);
+
+        accBox.innerHTML = accepted.length === 0 ? '' : `
+          <div class="card">
+            <h4 style="font-size:0.86rem; color:#38BDF8; margin-bottom:8px;">Connected Walking Partners (${accepted.length})</h4>
+            ${accepted.map(r => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #334155;">
+                <div style="font-size:0.82rem; font-weight:700;">${escHtml(r.partnerName)}</div>
+                <div style="display:flex; gap:6px;">
+                  <button class="mini-btn" style="background:#334155;" onclick="viewUserProfile('${r.partnerUid}')">Profile</button>
+                  <button class="mini-btn" style="background:#7F1D1D;" onclick="removePartnerConnection('${r.id}','${r.partnerUid}')">Remove</button>
+                </div>
+              </div>`).join('')}
+          </div>`;
+      };
+
+      reqUnsub = fbDb.collection('partnerRequests')
+        .where('toUid', '==', currentFbUser.uid)
+        .onSnapshot(async (snap) => {
+          const pending = [];
+          snap.forEach(d => {
+            const item = { id: d.id, ...d.data() };
+            if (item.status === 'pending') pending.push(item);
+          });
+          inBox.innerHTML = pending.length === 0 ? '' : `
+            <div class="card" style="margin-bottom:10px;">
+              <h4 style="font-size:0.86rem; color:#14B8A6; margin-bottom:8px;">Incoming Partner Requests (${pending.length})</h4>
+              ${pending.map(r => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #334155;">
+                  <div>
+                    <div style="font-size:0.82rem; font-weight:700;">${escHtml(r.fromName || r.fromUid)}</div>
+                    <div style="font-size:0.72rem; color:#94A3B8;">Wants to walk together</div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button class="mini-btn" style="background:#0D9488;" onclick="respondPartnerReq('${r.id}','accept','${r.fromUid}')">Accept</button>
+                    <button class="mini-btn" style="background:#7F1D1D;" onclick="respondPartnerReq('${r.id}','reject','${r.fromUid}')">Reject</button>
+                  </div>
+                </div>`).join('')}
+            </div>`;
+          refreshAccepted().catch(() => {});
+        }, () => {});
+
+      outReqUnsub = fbDb.collection('partnerRequests')
+        .where('fromUid', '==', currentFbUser.uid)
+        .onSnapshot((snap) => {
+          const pendingOut = [];
+          snap.forEach(d => { if (d.data().status === 'pending') pendingOut.push({ id: d.id, ...d.data() }); });
+          outBox.innerHTML = pendingOut.length === 0 ? '' : `
+            <div class="card" style="margin-bottom:10px;">
+              <h4 style="font-size:0.86rem; color:#F59E0B; margin-bottom:8px;">Sent Pending Requests (${pendingOut.length})</h4>
+              ${pendingOut.map(r => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #334155;">
+                  <span style="font-size:0.82rem;">To: <strong>${escHtml(r.toName || r.toUid)}</strong></span>
+                  <button class="mini-btn" style="background:#7F1D1D;" onclick="removePartnerConnection('${r.id}','${r.toUid}')">Cancel Request</button>
+                </div>`).join('')}
+            </div>`;
+          refreshAccepted().catch(() => {});
+        }, () => {});
+    }
+
+    async function proposeWalk(name, toUid) {
+      if (!fbDb || !currentFbUser) {
+        alert('Please sign in first to send a walking partner request.');
+        openAccountModal();
+        return;
+      }
+      if (!toUid || toUid === currentFbUser.uid) {
+        alert('Cannot send a request to yourself.');
+        return;
+      }
+      try {
+        // Prevent duplicate pending requests
+        const existing = await fbDb.collection('partnerRequests')
+          .where('fromUid', '==', currentFbUser.uid)
+          .where('toUid', '==', toUid)
+          .where('status', '==', 'pending')
+          .limit(1)
+          .get();
+        if (!existing.empty) {
+          alert(`A pending request to ${name} already exists.`);
+          return;
+        }
+        const sKey = document.getElementById('mobileStartSelect').value;
+        const eKey = document.getElementById('mobileEndSelect').value;
+        const p1 = mobilePlaces[sKey] || mobilePlaces.mg_road;
+        const p2 = mobilePlaces[eKey] || mobilePlaces.tech_park;
+        const ref = await fbDb.collection('partnerRequests').add({
+          fromUid: currentFbUser.uid,
+          fromName: currentUserProfile?.displayName || currentFbUser.email,
+          toUid,
+          toName: name,
+          routeData: { departureLat: p1.lat, departureLng: p1.lng, destinationLat: p2.lat, destinationLng: p2.lng },
+          status: 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await createNotification(toUid, 'partner_request', { requestId: ref.id, message: `${currentUserProfile?.displayName || 'A walker'} sent you a walking partner request.` });
+        alert(`✓ Walking partner request sent to ${name}!`);
+      } catch (err) {
+        alert(`Could not send request: ${err?.message || 'Firestore error'}`);
+      }
+    }
+
+    async function respondPartnerReq(reqId, action, otherUid) {
+      if (!fbDb || !currentFbUser) return;
+      try {
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+        const nextStatus = action === 'accept' ? 'accepted' : 'rejected';
+        await fbDb.collection('partnerRequests').doc(reqId).update({
+          status: nextStatus,
+          updatedAt: now
+        });
+        await createNotification(otherUid, action === 'accept' ? 'request_accepted' : 'request_rejected', {
+          requestId: reqId,
+          message: `${currentUserProfile?.displayName || 'Walker'} ${nextStatus} your partner request.`
+        });
+        if (action === 'accept') {
+          await fbDb.collection('locationSharingGrants').doc(`${currentFbUser.uid}_${otherUid}`).set({
+            granterUid: currentFbUser.uid,
+            granteeUid: otherUid,
+            active: true,
+            expiresAt: firebase.firestore.Timestamp.fromDate(new Date(Date.now() + 4 * 60 * 60 * 1000)),
+            createdAt: now
+          });
+        }
+      } catch (err) {
+        alert(err?.message || 'Could not update request.');
+      }
+    }
+
+    async function removePartnerConnection(reqId, partnerUid) {
+      if (!fbDb) return;
+      try {
+        await fbDb.collection('partnerRequests').doc(reqId).delete();
+        if (currentFbUser && partnerUid) {
+          await fbDb.collection('locationSharingGrants').doc(`${currentFbUser.uid}_${partnerUid}`).delete().catch(() => {});
+        }
+      } catch (err) {
+        alert(err?.message || 'Could not remove connection.');
+      }
+    }
+
+    // ─── SAFE WALKING SESSION & LIVE SHARING (PHASES 5 & 6) ────────
+    function syncSessionDestToMap() {
+      const val = document.getElementById('sessionDestSelect').value;
+      const endSel = document.getElementById('mobileEndSelect');
+      if (endSel && mobilePlaces[val]) {
+        endSel.value = val;
+        updateMobileRoute();
+      }
+    }
+
+    async function startWalkingSession() {
+      if (!fbDb || !currentFbUser) { openAccountModal(); return; }
+      const partnerUid = document.getElementById('sessionPartnerSelect').value;
+      const destKey = document.getElementById('sessionDestSelect').value;
+      const dest = mobilePlaces[destKey] || mobilePlaces.tech_park;
+      const shareWithContacts = document.getElementById('sessionShareContactsCheck').checked;
+      const partnerObj = connectedPartnersCache.find(p => p.partnerUid === partnerUid);
+
+      const distKm = Number((haversineMeters(mGps.lat, mGps.lng, dest.lat, dest.lng) / 1000).toFixed(2));
+      const estMins = Math.max(1, Math.round(distKm * 12.5));
+      const now = firebase.firestore.FieldValue.serverTimestamp();
+      const participants = partnerUid ? [currentFbUser.uid, partnerUid] : [currentFbUser.uid];
+
+      try {
+        const sRef = await fbDb.collection('walkingSessions').add({
+          participantUids: participants,
+          initiatorUid: currentFbUser.uid,
+          initiatorName: currentUserProfile?.displayName || currentFbUser.email,
+          partnerUid: partnerUid || null,
+          partnerName: partnerObj ? partnerObj.partnerName : 'Solo (Trusted Contacts)',
+          destinationKey: destKey,
+          destinationName: dest.name,
+          destinationLat: dest.lat,
+          destinationLng: dest.lng,
+          distanceKm: distKm,
+          estimatedMinutes: estMins,
+          sharedWithContacts: shareWithContacts,
+          status: 'active',
+          startedAtMs: Date.now(),
+          createdAt: now,
+          updatedAt: now
+        });
+
+        if (partnerUid) {
+          await fbDb.collection('locationSharingGrants').doc(`${currentFbUser.uid}_${partnerUid}`).set({
+            granterUid: currentFbUser.uid,
+            granteeUid: partnerUid,
+            sessionId: sRef.id,
+            active: true,
+            expiresAt: firebase.firestore.Timestamp.fromDate(new Date(Date.now() + 4 * 60 * 60 * 1000)),
+            createdAt: now
+          });
+          await createNotification(partnerUid, 'session_invite', {
+            sessionId: sRef.id,
+            message: `${currentUserProfile?.displayName || 'Your partner'} started a walking session to ${dest.name}.`
+          });
+        }
+        startGpsWatch();
+      } catch (err) {
+        alert(err?.message || 'Could not start walking session.');
+      }
+    }
+
+    function subscribeActiveSessions() {
+      if (!fbDb || !currentFbUser) return;
+      sessionUnsub = fbDb.collection('walkingSessions')
+        .where('participantUids', 'array-contains', currentFbUser.uid)
+        .where('status', '==', 'active')
+        .onSnapshot((snap) => {
+          if (snap.empty) {
+            activeSession = null;
+            renderSessionUI(null);
+            stopGpsWatch();
+            if (partnerLocUnsub) { partnerLocUnsub(); partnerLocUnsub = null; }
+            if (partnerLiveMarker && mMap) { mMap.removeLayer(partnerLiveMarker); partnerLiveMarker = null; }
+            return;
+          }
+          const d = snap.docs[0];
+          activeSession = { id: d.id, ...d.data() };
+          renderSessionUI(activeSession);
+          startGpsWatch();
+          watchPartnerLiveLocation(activeSession);
+        }, () => {});
+    }
+
+    function renderSessionUI(session) {
+      const startBox = document.getElementById('startSessionControls');
+      const actBox = document.getElementById('activeSessionControls');
+      const badge = document.getElementById('sessionStatusBadge');
+      const sum = document.getElementById('activeSessionSummary');
+      if (!session) {
+        startBox.style.display = 'block';
+        actBox.style.display = 'none';
+        badge.innerText = 'No Active Walk';
+        badge.style.color = '#94A3B8';
+        return;
+      }
+      startBox.style.display = 'none';
+      actBox.style.display = 'block';
+      badge.innerText = '● Active Session';
+      badge.style.color = '#14B8A6';
+      const otherName = session.initiatorUid === currentFbUser?.uid ? (session.partnerName || 'Solo') : (session.initiatorName || 'Partner');
+      sum.innerHTML = `
+        <div><strong>Destination:</strong> ${escHtml(session.destinationName || 'Walk Corridor')}</div>
+        <div><strong>Partner:</strong> ${escHtml(otherName)}</div>
+        <div><strong>Distance / ETA:</strong> ${session.distanceKm || '--'} km • ~${session.estimatedMinutes || '--'} mins</div>
+        <div><strong>Trusted Contacts Shared:</strong> ${session.sharedWithContacts ? 'Yes' : 'No'}</div>
+      `;
+    }
+
+    function startGpsWatch() {
+      if (gpsWatchId !== null || !navigator.geolocation) return;
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          mGps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          syncUserLocationToFirestore(mGps.lat, mGps.lng);
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000 }
+      );
+    }
+
+    function stopGpsWatch() {
+      if (gpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+    }
+
+    function watchPartnerLiveLocation(session) {
+      if (partnerLocUnsub) { partnerLocUnsub(); partnerLocUnsub = null; }
+      if (!fbDb || !currentFbUser || !session || !Array.isArray(session.participantUids)) return;
+      const partnerUid = session.participantUids.find(u => u !== currentFbUser.uid);
+      if (!partnerUid) return;
+
+      partnerLocUnsub = fbDb.collection('activeLocations').doc(partnerUid).onSnapshot((docSnap) => {
+        if (!docSnap.exists || !mMap) return;
+        const loc = docSnap.data();
+        if (partnerLiveMarker) mMap.removeLayer(partnerLiveMarker);
+        partnerLiveMarker = L.marker([loc.lat, loc.lng], {
+          icon: L.divIcon({
+            html: '<div style="background:#F59E0B;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-size:13px;">🤝</div>',
+            iconSize: [26, 26], iconAnchor: [13, 13]
+          })
+        }).addTo(mMap).bindPopup('Partner Live Location');
+      }, () => {});
+    }
+
+    async function toggleLiveLocationSharing() {
+      if (!fbDb || !currentFbUser || !activeSession) return;
+      const partnerUid = (activeSession.participantUids || []).find(u => u !== currentFbUser.uid);
+      const btn = document.getElementById('btnToggleLiveShare');
+      const stopping = btn.innerText.includes('Stop');
+      if (stopping) {
+        stopGpsWatch();
+        if (partnerUid) {
+          await fbDb.collection('locationSharingGrants').doc(`${currentFbUser.uid}_${partnerUid}`).update({
+            active: false, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).catch(() => {});
+        }
+        btn.innerText = '▶ Resume Sharing';
+      } else {
+        startGpsWatch();
+        if (partnerUid) {
+          await fbDb.collection('locationSharingGrants').doc(`${currentFbUser.uid}_${partnerUid}`).set({
+            granterUid: currentFbUser.uid, granteeUid: partnerUid, sessionId: activeSession.id, active: true,
+            expiresAt: firebase.firestore.Timestamp.fromDate(new Date(Date.now() + 4 * 60 * 60 * 1000)),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        }
+        btn.innerText = '⏸ Stop Sharing';
+      }
+    }
+
+    async function endActiveWalkingSession() {
+      if (!fbDb || !currentFbUser || !activeSession) return;
+      const sess = activeSession;
+      const now = firebase.firestore.FieldValue.serverTimestamp();
+      const elapsedMin = Math.max(1, Math.round((Date.now() - (sess.startedAtMs || Date.now())) / 60000));
+      try {
+        await fbDb.collection('walkingSessions').doc(sess.id).update({
+          status: 'completed',
+          endedAt: now,
+          durationMinutes: elapsedMin,
+          updatedAt: now
+        });
+
+        const partnerUid = (sess.participantUids || []).find(u => u !== currentFbUser.uid) || null;
+        if (partnerUid) {
+          await fbDb.collection('locationSharingGrants').doc(`${currentFbUser.uid}_${partnerUid}`).update({
+            active: false, updatedAt: now
+          }).catch(() => {});
+        }
+
+        const otherName = sess.initiatorUid === currentFbUser.uid ? (sess.partnerName || 'Solo') : (sess.initiatorName || 'Partner');
+        await fbDb.collection('walkingHistory').doc(currentFbUser.uid).collection('sessions').add({
+          sessionId: sess.id,
+          partnerUid,
+          partnerName: otherName,
+          destinationName: sess.destinationName || 'Walk Corridor',
+          distanceKm: sess.distanceKm || 1.0,
+          durationMinutes: elapsedMin,
+          status: 'completed',
+          createdAt: now
+        });
+        if (partnerUid) {
+          await fbDb.collection('walkingHistory').doc(partnerUid).collection('sessions').add({
+            sessionId: sess.id,
+            partnerUid: currentFbUser.uid,
+            partnerName: currentUserProfile?.displayName || currentFbUser.email,
+            destinationName: sess.destinationName || 'Walk Corridor',
+            distanceKm: sess.distanceKm || 1.0,
+            durationMinutes: elapsedMin,
+            status: 'completed',
+            createdAt: now
+          }).catch(() => {});
+        }
+        stopGpsWatch();
+        alert(`✓ Walking session ended (${elapsedMin} min). Saved to Walking History!`);
+      } catch (err) {
+        alert(err?.message || 'Could not end session.');
+      }
+    }
+
+    // ─── WALKING HISTORY & PREVIOUS PARTNERS (PHASES 8 & 9) ─────────
+    async function loadWalkingHistory() {
+      const box = document.getElementById('walkingHistoryList');
+      if (!fbDb || !currentFbUser) {
+        box.innerHTML = '<div class="empty-state">Sign in to view walking history.</div>';
+        return;
+      }
+      try {
+        const snap = await fbDb.collection('walkingHistory').doc(currentFbUser.uid).collection('sessions').limit(30).get();
+        if (snap.empty) {
+          box.innerHTML = '<div class="empty-state">No completed walking sessions recorded yet.</div>';
+          return;
+        }
+        box.innerHTML = snap.docs.map(d => {
+          const h = d.data();
+          const dt = h.createdAt && h.createdAt.toDate ? h.createdAt.toDate().toLocaleString() : 'Recent';
+          return `
+            <div style="background:#0F172A; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; font-size:0.78rem;">
+              <div style="display:flex; justify-content:space-between;">
+                <strong>🏁 ${escHtml(h.destinationName || 'Walk')}</strong>
+                <span style="color:#14B8A6; font-weight:700;">${escHtml(h.status || 'completed')}</span>
+              </div>
+              <div style="color:#94A3B8; margin-top:4px;">Partner: ${escHtml(h.partnerName || 'Solo')} • ${h.distanceKm || '--'} km • ${h.durationMinutes || '--'} mins</div>
+              <div style="color:#64748B; font-size:0.7rem; margin-top:2px;">${escHtml(dt)}</div>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        box.innerHTML = `<div class="empty-state">${escHtml(err?.message || 'Could not load history.')}</div>`;
+      }
+    }
+
+    async function loadPreviousPartners() {
+      const box = document.getElementById('previousPartnersList');
+      if (!fbDb || !currentFbUser || !box) return;
+      try {
+        const snap = await fbDb.collection('walkingHistory').doc(currentFbUser.uid).collection('sessions').limit(25).get();
+        const seen = new Map();
+        snap.forEach(d => {
+          const h = d.data();
+          if (h.partnerUid && !seen.has(h.partnerUid)) {
+            seen.set(h.partnerUid, h.partnerName || h.partnerUid);
+          }
+        });
+        if (seen.size === 0) {
+          box.innerHTML = '<div class="empty-state">Complete a walking session with a partner to see them here.</div>';
+          return;
+        }
+        box.innerHTML = Array.from(seen.entries()).map(([uid, name]) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #334155; font-size:0.82rem;">
+            <span>🚶 ${escHtml(name)}</span>
+            <button class="mini-btn" style="background:#334155;" onclick="viewUserProfile('${uid}')">Profile</button>
+          </div>`).join('');
+      } catch (_) {}
+    }
+
+    // ─── SAFE WALKING LOCATIONS DISCOVERY (PHASE 10) ────────────────
+    function filterSafeSpots(cat, btnEl) {
+      activeSafeSpotCat = cat;
+      if (btnEl && btnEl.parentElement) {
+        btnEl.parentElement.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      renderSafeSpots();
+    }
+
+    function renderSafeSpots(extraSpots = []) {
+      const box = document.getElementById('safeSpotsList');
+      if (!box) return;
+      const all = [...safeWalkingSpots, ...extraSpots].filter(s => activeSafeSpotCat === 'all' || s.cat === activeSafeSpotCat);
+      box.innerHTML = all.map(s => {
+        const distKm = (haversineMeters(mGps.lat, mGps.lng, s.lat, s.lng) / 1000).toFixed(1);
+        return `
+          <div style="background:#0F172A; border:1px solid #334155; border-radius:10px; padding:10px; font-size:0.78rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${escHtml(s.name)}</strong>
+              <span style="color:#14B8A6; font-weight:700;">${distKm} km</span>
+            </div>
+            <div style="color:#94A3B8; font-size:0.72rem; margin:4px 0;">${escHtml(s.desc)}</div>
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <button class="mini-btn" style="background:#0D9488;" onclick="useSpotAsDestination('${s.id}','${escAttr(s.name)}',${s.lat},${s.lng})">Set Destination</button>
+              <button class="mini-btn" style="background:#334155;" onclick="focusRatingLocation('${s.id}','${escAttr(s.name)}')">View/Rate</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function discoverNearbySafePlaces() {
+      const box = document.getElementById('safeSpotsList');
+      if (box) box.innerHTML = '<div class="empty-state">Discovering nearby parks &amp; bus stops from OpenStreetMap...</div>';
+      try {
+        const q = `[out:json][timeout:6];(node["leisure"="park"](around:2500,${mGps.lat},${mGps.lng});node["highway"="bus_stop"](around:1500,${mGps.lat},${mGps.lng}););out 8;`;
+        const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const extra = (data.elements || []).filter(e => e.tags && e.tags.name).map(e => ({
+          id: `osm_${e.id}`,
+          cat: e.tags.highway === 'bus_stop' ? 'bus' : 'park',
+          name: e.tags.name,
+          lat: e.lat,
+          lng: e.lon,
+          desc: e.tags.highway === 'bus_stop' ? 'Nearby Bus Stop (OpenStreetMap)' : 'Nearby Public Park / Track (OpenStreetMap)'
+        }));
+        renderSafeSpots(extra);
+      } catch (_) {
+        renderSafeSpots();
+      }
+    }
+
+    function useSpotAsDestination(id, name, lat, lng) {
+      mobilePlaces[id] = { name, lat, lng };
+      const endSel = document.getElementById('mobileEndSelect');
+      if (endSel) {
+        if (!Array.from(endSel.options).some(o => o.value === id)) {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = `🏁 ${name}`;
+          endSel.appendChild(opt);
+        }
+        endSel.value = id;
+      }
+      switchView('dashboard');
+      updateMobileRoute();
+    }
+
+    function focusRatingLocation(id, name) {
+      const sel = document.getElementById('ratingLocationSelect');
+      if (sel) {
+        if (!Array.from(sel.options).some(o => o.value === id)) {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = name;
+          sel.appendChild(opt);
+        }
+        sel.value = id;
+        loadLocationRatings();
+      }
+    }
+
+    // ─── NOTIFICATIONS (PHASE 11) ──────────────────────────────────
+    function openNotificationsModal() {
+      document.getElementById('notificationsModal').style.display = 'flex';
+    }
+
+    function subscribeNotifications() {
+      if (!fbDb || !currentFbUser) return;
+      notifUnsub = fbDb.collection('notifications').doc(currentFbUser.uid).collection('items')
+        .limit(25)
+        .onSnapshot((snap) => {
+          const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const unread = items.filter(i => !i.read).length;
+          document.getElementById('notifUnreadBadge').innerText = String(unread);
+          const list = document.getElementById('notificationsList');
+          if (items.length === 0) {
+            list.innerHTML = '<div class="empty-state">No notifications yet.</div>';
+            return;
+          }
+          list.innerHTML = items.map(n => `
+            <div style="background:#0F172A; border:1px solid ${n.read ? '#334155' : '#14B8A6'}; border-radius:10px; padding:9px; font-size:0.78rem;">
+              <div style="font-weight:700; color:${n.read ? '#CBD5E1' : '#14B8A6'};">${escHtml(n.type || 'alert')}</div>
+              <div style="color:#E2E8F0; margin-top:2px;">${escHtml(n.payload?.message || 'Update received')}</div>
+            </div>`).join('');
+        }, () => {});
+    }
+
+    async function markAllNotificationsRead() {
+      if (!fbDb || !currentFbUser) return;
+      const snap = await fbDb.collection('notifications').doc(currentFbUser.uid).collection('items').where('read', '==', false).get();
+      const now = firebase.firestore.FieldValue.serverTimestamp();
+      await Promise.all(snap.docs.map(d => d.ref.update({ read: true, readAt: now })));
+    }
+
+    // ─── PROFILE TAB & ADMIN PANEL (PHASE 12) ──────────────────────
+    function renderProfileTab() {
+      const box = document.getElementById('profileTabContent');
+      if (!box) return;
+      if (!currentFbUser || !currentUserProfile) {
+        box.innerHTML = '<div class="empty-state">Sign in to view and manage your profile.<br><br><button class="mini-btn" style="background:#0D9488;" onclick="openAccountModal()">Sign In / Register</button></div>';
+        return;
+      }
+      box.innerHTML = `
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+          <img src="${escAttr(currentUserProfile.photoURL || '')}" alt="Avatar" style="width:52px;height:52px;border-radius:50%;object-fit:cover;background:#0F172A;border:2px solid #14B8A6;" />
+          <div>
+            <div style="font-weight:700; font-size:0.96rem;">${escHtml(currentUserProfile.displayName || 'Walker')}</div>
+            <div style="font-size:0.75rem; color:#94A3B8;">${escHtml(currentFbUser.email || '')}</div>
+          </div>
+        </div>
+        <div style="font-size:0.8rem; color:#CBD5E1; line-height:1.7; background:#0F172A; padding:10px; border-radius:10px; border:1px solid #334155; margin-bottom:12px;">
+          <div><strong>Age:</strong> ${currentUserProfile.age || 'N/A'} • <strong>Gender:</strong> ${escHtml(currentUserProfile.gender || 'Not set')}</div>
+          <div><strong>Walking Speed:</strong> ${escHtml(currentUserProfile.walkingSpeed || 'moderate')}</div>
+          <div><strong>Preferred Distance:</strong> ${currentUserProfile.preferredDistanceKm || 3} km • <strong>Time:</strong> ${escHtml(currentUserProfile.preferredTime || 'evening')}</div>
+          <div><strong>Preferred Area:</strong> ${escHtml(mobilePlaces[currentUserProfile.preferredArea]?.name || currentUserProfile.preferredArea || 'MG Road')}</div>
+          <div><strong>Partner Discovery:</strong> ${currentUserProfile.discoverable !== false ? 'Enabled' : 'Hidden'}</div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="btn-primary" style="padding:10px;" onclick="openAccountModal()">Edit Profile &amp; Photo</button>
+          <button class="btn-secondary" style="padding:10px; background:#7F1D1D;" onclick="logoutUser()">Logout</button>
+        </div>`;
+    }
+
+    async function loadAdminPanelData() {
+      if (!fbDb || !currentFbUser) return;
+      const uBox = document.getElementById('adminUsersList');
+      const rBox = document.getElementById('adminReportsList');
+      try {
+        const [uSnap, rSnap] = await Promise.all([
+          fbDb.collection('users').limit(40).get(),
+          fbDb.collection('reports').limit(30).get()
+        ]);
+        uBox.innerHTML = uSnap.docs.map(d => {
+          const u = d.data();
+          const active = u.accountStatus !== 'suspended';
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #334155; font-size:0.78rem;">
+              <div>
+                <strong>${escHtml(u.displayName || u.email)}</strong>
+                <div style="color:#94A3B8; font-size:0.7rem;">${escHtml(u.email || '')} • ${escHtml(u.accountStatus || 'active')}</div>
+              </div>
+              <button class="mini-btn" style="background:${active ? '#7F1D1D' : '#0D9488'};" onclick="adminToggleUser('${d.id}','${active ? 'suspended' : 'active'}')">${active ? 'Suspend' : 'Activate'}</button>
+            </div>`;
+        }).join('');
+
+        rBox.innerHTML = rSnap.empty ? '<div class="empty-state">No reports.</div>' : rSnap.docs.map(d => {
+          const r = d.data();
+          return `
+            <div style="padding:8px 0; border-bottom:1px solid #334155; font-size:0.78rem;">
+              <div><strong>${escHtml(r.reportedName || r.reportedUid || 'User')}</strong> (${escHtml(r.status || 'pending')})</div>
+              <div style="color:#CBD5E1; margin:2px 0;">${escHtml(r.reason || '')}</div>
+              <div style="display:flex; gap:6px; margin-top:4px;">
+                <button class="mini-btn" style="background:#0D9488;" onclick="adminUpdateReport('${d.id}','resolved')">Resolve</button>
+                <button class="mini-btn" style="background:#334155;" onclick="adminUpdateReport('${d.id}','dismissed')">Dismiss</button>
+              </div>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        uBox.innerHTML = `<div class="empty-state">Admin access required in Firestore rules (${escHtml(err?.message || '')}).</div>`;
+      }
+    }
+
+    async function adminToggleUser(uid, nextStatus) {
+      if (!fbDb) return;
+      await fbDb.collection('users').doc(uid).update({ accountStatus: nextStatus, discoverable: nextStatus === 'active' });
+      loadAdminPanelData();
+    }
+
+    async function adminUpdateReport(reportId, status) {
+      if (!fbDb) return;
+      await fbDb.collection('reports').doc(reportId).update({ status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      loadAdminPanelData();
+    }
+
+    async function viewUserProfile(uid) {
+      if (!fbDb || !currentFbUser) return;
+      try {
+        const snap = await fbDb.collection('users').doc(uid).get();
+        if (!snap.exists) { alert('Profile not found.'); return; }
+        const u = snap.data();
+        document.getElementById('viewUserBody').innerHTML = `
+          <div><strong>Name:</strong> ${escHtml(u.displayName || 'SafeWalk Member')}</div>
+          <div><strong>Age:</strong> ${u.age || 'N/A'}</div>
+          <div><strong>Walking Speed:</strong> ${escHtml(u.walkingSpeed || 'moderate')}</div>
+          <div><strong>Preferred Distance:</strong> ${u.preferredDistanceKm || 3} km</div>
+          <div><strong>Preferred Time:</strong> ${escHtml(u.preferredTime || 'evening')}</div>
+          <div><strong>Rating:</strong> ★ ${(u.rating || 0).toFixed(1)} (${u.completedWalks || 0} completed walks)</div>
+          <div style="margin-top:12px;">
+            <button class="mini-btn" style="background:#7F1D1D;width:100%;padding:9px;" onclick="reportWalkerFromProfile('${uid}', '${escAttr(u.displayName || 'Walker')}')">🚩 Report User Safety Concern</button>
+          </div>
+        `;
+        document.getElementById('viewUserModal').style.display = 'flex';
+      } catch (err) {
+        alert(err?.message || 'Cannot load profile.');
+      }
+    }
+
+    async function reportWalkerFromProfile(reportedUid, reportedName) {
+      if (!fbDb || !currentFbUser) return;
+      const reason = prompt(`Report reason for ${reportedName}:`, 'Suspicious or unsafe behavior');
+      if (!reason || !reason.trim()) return;
+      try {
+        await fbDb.collection('reports').add({
+          reporterUid: currentFbUser.uid,
+          reportedUid,
+          reportedName,
+          reason: reason.trim(),
+          status: 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        document.getElementById('viewUserModal').style.display = 'none';
+        alert('✓ Safety report saved to Firestore for admin review.');
+      } catch (err) {
+        alert(err?.message || 'Could not submit report.');
+      }
+    }
+
+    // ─── FRIENDS & TRUSTED EMERGENCY CONTACTS (PHASES 5 & 6) ────────
+    function subscribeFriendsAndContacts() {
+      if (!fbDb || !currentFbUser) return;
+
+      contactsUnsub = fbDb.collection('trustedContacts').doc(currentFbUser.uid).collection('contacts')
+        .onSnapshot((snap) => {
+          const box = document.getElementById('emergencyContactsList');
+          if (snap.empty) {
+            box.innerHTML = '<div class="empty-state">No emergency contacts added yet. Add at least one trusted contact.</div>';
+            return;
+          }
+          box.innerHTML = snap.docs.map(d => {
+            const c = d.data();
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #334155; font-size:0.82rem;">
+                <div>
+                  <div style="font-weight:700;">${escHtml(c.name)} (${escHtml(c.relation || 'Family')})</div>
+                  <div style="font-size:0.74rem; color:#14B8A6;">${escHtml(c.phone)} • SOS Alert Enabled</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="mini-btn" style="background:#334155;" onclick="editEmergencyContact('${d.id}','${escAttr(c.name)}','${escAttr(c.phone)}','${escAttr(c.relation || '')}')">Edit</button>
+                  <button class="mini-btn" style="background:#7F1D1D;" onclick="deleteEmergencyContact('${d.id}')">Remove</button>
+                </div>
+              </div>`;
+          }).join('');
+        }, () => {});
+
+      friendReqUnsub = fbDb.collection('friendRequests')
+        .where('toUid', '==', currentFbUser.uid)
+        .where('status', '==', 'pending')
+        .onSnapshot((snap) => {
+          const box = document.getElementById('incomingFriendReqList');
+          if (snap.empty) { box.innerHTML = ''; return; }
+          box.innerHTML = `<div style="font-size:0.78rem; color:#14B8A6; font-weight:700; margin-bottom:6px;">Incoming Friend Requests</div>` +
+            snap.docs.map(d => {
+              const r = d.data();
+              return `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #334155; font-size:0.8rem;">
+                  <span>${escHtml(r.fromName || r.fromEmail || r.fromUid)}</span>
+                  <div style="display:flex; gap:6px;">
+                    <button class="mini-btn" style="background:#0D9488;" onclick="respondFriendReq('${d.id}','accept','${r.fromUid}')">Accept</button>
+                    <button class="mini-btn" style="background:#7F1D1D;" onclick="respondFriendReq('${d.id}','reject','${r.fromUid}')">Reject</button>
+                  </div>
+                </div>`;
+            }).join('');
+        }, () => {});
+
+      friendsUnsub = fbDb.collection('friendships')
+        .where('uids', 'array-contains', currentFbUser.uid)
+        .onSnapshot(async (snap) => {
+          const box = document.getElementById('friendsListBox');
+          if (snap.empty) {
+            box.innerHTML = '<div class="empty-state">No friends connected yet.</div>';
+            return;
+          }
+          const rows = await Promise.all(snap.docs.map(async d => {
+            const uids = d.data().uids || [];
+            const friendUid = uids.find(u => u !== currentFbUser.uid);
+            let name = friendUid;
+            try {
+              const uSnap = await fbDb.collection('users').doc(friendUid).get();
+              if (uSnap.exists) name = uSnap.data().displayName || friendUid;
+            } catch (_) {}
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #334155; font-size:0.82rem;">
+                <span style="font-weight:600;">${escHtml(name)}</span>
+                <div style="display:flex; gap:6px;">
+                  <button class="mini-btn" style="background:#334155;" onclick="viewUserProfile('${friendUid}')">Profile</button>
+                  <button class="mini-btn" style="background:#7F1D1D;" onclick="removeFriend('${d.id}')">Remove</button>
+                </div>
+              </div>`;
+          }));
+          box.innerHTML = rows.join('');
+        }, () => {});
+    }
+
+    function editEmergencyContact(id, name, phone, rel) {
+      document.getElementById('ecEditId').value = id;
+      document.getElementById('ecNameInput').value = name;
+      document.getElementById('ecPhoneInput').value = phone;
+      document.getElementById('ecRelInput').value = rel;
+      document.getElementById('ecSaveBtn').innerText = 'Save';
+      document.getElementById('ecCancelEditBtn').style.display = 'inline-block';
+    }
+
+    function cancelEditEmergencyContact() {
+      document.getElementById('ecEditId').value = '';
+      document.getElementById('ecNameInput').value = '';
+      document.getElementById('ecPhoneInput').value = '';
+      document.getElementById('ecRelInput').value = '';
+      document.getElementById('ecSaveBtn').innerText = '+ Add';
+      document.getElementById('ecCancelEditBtn').style.display = 'none';
+    }
+
+    async function saveEmergencyContact() {
+      if (!fbDb || !currentFbUser) { openAccountModal(); return; }
+      const editId = document.getElementById('ecEditId').value;
+      const name = document.getElementById('ecNameInput').value.trim();
+      const phone = document.getElementById('ecPhoneInput').value.trim();
+      const relation = document.getElementById('ecRelInput').value.trim() || 'Trusted Contact';
+      if (!name || !phone) { alert('Enter contact name and phone number.'); return; }
+      try {
+        const colRef = fbDb.collection('trustedContacts').doc(currentFbUser.uid).collection('contacts');
+        if (editId) {
+          await colRef.doc(editId).update({
+            name, phone, relation, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } else {
+          await colRef.add({
+            name, phone, relation, notifyOnSOS: true,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+        cancelEditEmergencyContact();
+      } catch (err) {
+        alert(err?.message || 'Could not save contact.');
+      }
+    }
+
+    async function deleteEmergencyContact(id) {
+      if (!fbDb || !currentFbUser) return;
+      await fbDb.collection('trustedContacts').doc(currentFbUser.uid).collection('contacts').doc(id).delete();
+    }
+
+    async function sendFriendRequestByEmail() {
+      if (!fbDb || !currentFbUser) { openAccountModal(); return; }
+      const email = document.getElementById('friendEmailInput').value.trim().toLowerCase();
+      if (!email) return;
+      try {
+        const snap = await fbDb.collection('users').where('email', '==', email).limit(1).get();
+        if (snap.empty) { alert('No registered SafeWalk user found with that email.'); return; }
+        const target = snap.docs[0];
+        if (target.id === currentFbUser.uid) { alert('Cannot add yourself.'); return; }
+        const reqRef = await fbDb.collection('friendRequests').add({
+          fromUid: currentFbUser.uid,
+          fromName: currentUserProfile?.displayName || currentFbUser.email,
+          fromEmail: currentFbUser.email,
+          toUid: target.id,
+          status: 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await createNotification(target.id, 'friend_request', {
+          requestId: reqRef.id,
+          message: `${currentUserProfile?.displayName || currentFbUser.email} sent you a friend request.`
+        });
+        document.getElementById('friendEmailInput').value = '';
+        alert(`✓ Friend request sent to ${target.data().displayName || email}!`);
+      } catch (err) {
+        alert(err?.message || 'Could not send friend request.');
+      }
+    }
+
+    async function respondFriendReq(reqId, action, fromUid) {
+      if (!fbDb || !currentFbUser) return;
+      const now = firebase.firestore.FieldValue.serverTimestamp();
+      await fbDb.collection('friendRequests').doc(reqId).update({
+        status: action === 'accept' ? 'accepted' : 'rejected',
+        updatedAt: now
+      });
+      if (action === 'accept') {
+        const pair = [fromUid, currentFbUser.uid].sort();
+        await fbDb.collection('friendships').doc(`${pair[0]}_${pair[1]}`).set({
+          uids: pair,
+          createdBy: currentFbUser.uid,
+          createdAt: now
+        });
+      }
+    }
+
+    async function removeFriend(friendshipId) {
+      if (!fbDb) return;
+      await fbDb.collection('friendships').doc(friendshipId).delete();
+    }
+
+    // ─── WALKING LOCATION & BUS STOP RATINGS (PHASE 7) ─────────────
+    async function loadLocationRatings() {
+      const locId = document.getElementById('ratingLocationSelect').value;
+      const listEl = document.getElementById('locationRatingsList');
+      const sumEl = document.getElementById('locationRatingSummary');
+      const avgPill = document.getElementById('locRatingAvgPill');
+      if (!fbDb || !currentFbUser) {
+        sumEl.innerText = 'Sign in to view and submit real community safety ratings.';
+        avgPill.innerText = '★ --';
+        listEl.innerHTML = '';
+        return;
+      }
+      try {
+        const snap = await fbDb.collection('locationRatings')
+          .where('locationId', '==', locId)
+          .limit(20)
+          .get();
+        if (snap.empty) {
+          avgPill.innerText = 'No ratings yet';
+          sumEl.innerText = 'Be the first verified walker to rate safety & lighting here.';
+          listEl.innerHTML = '';
+          return;
+        }
+        let total = 0;
+        const items = snap.docs.map(d => {
+          const r = { id: d.id, ...d.data() };
+          total += Number(r.rating || 0);
+          return r;
+        });
+        const avg = (total / items.length).toFixed(1);
+        avgPill.innerText = `★ ${avg} / 5 (${items.length})`;
+        sumEl.innerText = `Based on ${items.length} verified community safety review(s).`;
+        listEl.innerHTML = items.map(r => `
+          <div style="background:#0F172A; border:1px solid #334155; border-radius:10px; padding:8px 10px; font-size:0.76rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${escHtml(r.authorName || 'Walker')} • <span style="color:#F59E0B;">${'★'.repeat(r.rating || 5)}</span></strong>
+              ${r.authorUid === currentFbUser.uid ? `<button class="mini-btn" style="background:#7F1D1D;padding:2px 7px;font-size:0.68rem;" onclick="deleteLocationRating('${r.id}')">Delete</button>` : ''}
+            </div>
+            <div style="color:#CBD5E1; margin-top:3px;">${escHtml(r.review || '')}</div>
+          </div>`).join('');
+      } catch (err) {
+        sumEl.innerText = `Could not load ratings: ${err?.message || 'error'}`;
+      }
+    }
+
+    async function submitLocationRating() {
+      if (!fbDb || !currentFbUser) { openAccountModal(); return; }
+      const sel = document.getElementById('ratingLocationSelect');
+      const locationId = sel.value;
+      const locationName = sel.options[sel.selectedIndex]?.textContent || locationId;
+      const rating = parseInt(document.getElementById('ratingStarsInput').value, 10);
+      const review = document.getElementById('ratingReviewInput').value.trim();
+      if (!review) { alert('Please write a short safety review.'); return; }
+      try {
+        await fbDb.collection('locationRatings').add({
+          locationId,
+          locationName,
+          authorUid: currentFbUser.uid,
+          authorName: currentUserProfile?.displayName || currentFbUser.email,
+          rating,
+          review,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        document.getElementById('ratingReviewInput').value = '';
+        await loadLocationRatings();
+      } catch (err) {
+        alert(err?.message || 'Could not save rating.');
+      }
+    }
+
+    async function deleteLocationRating(id) {
+      if (!fbDb || !currentFbUser) return;
+      await fbDb.collection('locationRatings').doc(id).delete();
+      await loadLocationRatings();
+    }
+
+    // ─── ANDROID PERMISSIONS & HONEST SOS (PHASES 6 & 8) ────────────
+    function refreshAndroidPerms() {
+      const el = document.getElementById('androidPermStatus');
+      if (!el) return;
+      if (window.NativeBridge && window.NativeBridge.getPermissionStatus) {
+        try {
+          const p = JSON.parse(window.NativeBridge.getPermissionStatus());
+          el.innerText = `GPS: ${p.location ? '✓ Granted' : '✗ Missing'} • SMS: ${p.sms ? '✓ Granted' : '✗ Missing'} • Phone: ${p.phone ? '✓ Granted' : '✗ Missing'}`;
+          return;
+        } catch (_) {}
+      }
+      el.innerText = 'Web Browser Mode: GPS via browser geolocation, Dial via tel:112.';
+    }
+
+    function requestAndroidPerms() {
+      if (window.NativeBridge && window.NativeBridge.requestMissingPermissions) {
+        window.NativeBridge.requestMissingPermissions();
+        setTimeout(refreshAndroidPerms, 1500);
+      } else {
+        refreshMobileGPS(true);
+      }
+    }
+
+    function escHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function escAttr(s) {
+      return escHtml(s);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMobileMap();
+      bindAuthListeners();
+      refreshAndroidPerms();
+    });
+
+    function openSOS() {
+      count = 5;
+      document.getElementById('countdownNum').innerText = count;
+      document.getElementById('sosOverlay').style.display = 'flex';
+
+      clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        count--;
+        if (count <= 0) {
+          clearInterval(countdownTimer);
+          executeSOS();
+        } else {
+          document.getElementById('countdownNum').innerText = count;
+        }
+      }, 1000);
+    }
+
+    function closeSOS() {
+      clearInterval(countdownTimer);
+      document.getElementById('sosOverlay').style.display = 'none';
+    }
+
+    async function executeSOS() {
+      clearInterval(countdownTimer);
+      document.getElementById('sosOverlay').style.display = 'none';
+      const statusBox = document.getElementById('sosLastStatus');
+      let alertSentToFirebase = false;
+      let smsSentCount = 0;
+      let contactTotal = 0;
+      let errorDetail = '';
+
+      if (fbDb && currentFbUser) {
+        try {
+          const contactsSnap = await fbDb.collection('trustedContacts').doc(currentFbUser.uid).collection('contacts').get();
+          const contacts = contactsSnap.docs.map(d => d.data());
+          contactTotal = contacts.length;
+          const alertRef = await fbDb.collection('emergencyAlerts').add({
+            uid: currentFbUser.uid,
+            displayName: currentUserProfile?.displayName || currentFbUser.email,
+            location: new firebase.firestore.GeoPoint(mGps.lat, mGps.lng),
+            activeSessionId: activeSession ? activeSession.id : null,
+            activeDestination: activeSession ? (activeSession.destinationName || null) : null,
+            activePartnerName: activeSession ? (activeSession.partnerName || null) : null,
+            contactsNotified: contacts.map(c => c.phone),
+            status: 'active',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          alertSentToFirebase = Boolean(alertRef && alertRef.id);
+
+          if (activeSession && Array.isArray(activeSession.participantUids)) {
+            const partnerUid = activeSession.participantUids.find(u => u !== currentFbUser.uid);
+            if (partnerUid) {
+              await createNotification(partnerUid, 'emergency_sos', {
+                sessionId: activeSession.id,
+                message: `🚨 ${currentUserProfile?.displayName || 'Your walking partner'} triggered an SOS alert!`
+              });
+            }
+          }
+
+          if (window.NativeBridge && window.NativeBridge.sendEmergencySms) {
+            const sessTxt = activeSession ? ` Walk to ${activeSession.destinationName}.` : '';
+            const sosMsg = `SafeWalk SOS! Need urgent help.${sessTxt} GPS: https://maps.google.com/?q=${mGps.lat},${mGps.lng}`;
+            contacts.forEach(c => {
+              if (c.phone && window.NativeBridge.sendEmergencySms(c.phone, sosMsg)) {
+                smsSentCount++;
+              }
+            });
+          }
+        } catch (err) {
+          errorDetail = err?.message || 'Firestore write failed.';
+        }
+      } else {
+        errorDetail = 'Not signed in to Firebase or offline.';
+      }
+
+      if (alertSentToFirebase) {
+        const smsNote = window.NativeBridge && window.NativeBridge.sendEmergencySms
+          ? `Native SMS: ${smsSentCount}/${contactTotal} sent.`
+          : 'Native SMS unavailable in browser (opening 112 dialer).';
+        const msg = `✓ Firestore Emergency Alert recorded (${mGps.lat.toFixed(4)}, ${mGps.lng.toFixed(4)}). ${smsNote}`;
+        if (statusBox) statusBox.innerText = msg;
+        if (window.NativeBridge && window.NativeBridge.triggerNativeSOS) {
+          window.NativeBridge.triggerNativeSOS();
+        } else {
+          alert(msg);
+          window.location.href = 'tel:112';
+        }
+      } else {
+        const failMsg = `⚠ Cloud SOS alert NOT sent (${errorDetail}). Opening 112 emergency dialer directly.`;
+        if (statusBox) statusBox.innerText = failMsg;
+        alert(failMsg);
+        callEmergency('112');
+      }
+    }
+
+    function callEmergency(num) {
+      if (window.NativeBridge && window.NativeBridge.dialEmergencyNumber) {
+        window.NativeBridge.dialEmergencyNumber(num);
+      } else {
+        window.location.href = 'tel:' + num;
+      }
+    }
+  </script>
+</body>
+
+</html>

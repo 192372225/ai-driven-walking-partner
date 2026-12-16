@@ -1,0 +1,98 @@
+name: safe_walk
+description: AI-Driven Walking Partner Matching System for Enhanced Personal Safety
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^2.27.1
+  firebase_auth: ^4.19.5
+  cloud_firestore: ^4.17.3
+  firebase_storage: ^11.7.5
+  firebase_messaging: ^14.9.4
+  firebase_app_check: ^0.2.2+4
+
+  # Google Maps & Location
+  google_maps_flutter: ^2.6.1
+  geolocator: ^11.0.0
+  geocoding: ^3.0.0
+  google_place: ^0.4.4
+
+  # State Management
+  flutter_riverpod: ^2.5.1
+  riverpod_annotation: ^2.3.5
+
+  # Navigation
+  go_router: ^13.2.0
+
+  # UI
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
+  cached_network_image: ^3.3.1
+  shimmer: ^3.0.0
+  lottie: ^3.1.0
+  flutter_rating_bar: ^4.0.1
+  badges: ^3.1.2
+  fluttertoast: ^8.2.5
+
+  # Networking & Storage
+  dio: ^5.4.3+1
+  connectivity_plus: ^6.0.3
+  shared_preferences: ^2.2.3
+  flutter_secure_storage: ^9.0.0
+  hive_flutter: ^1.1.0
+  hive: ^2.2.3
+
+  # Utilities
+  intl: ^0.19.0
+  uuid: ^4.3.3
+  permission_handler: ^11.3.1
+  local_auth: ^2.2.0
+  image_picker: ^1.1.1
+  path_provider: ^2.1.3
+  url_launcher: ^6.2.6
+  share_plus: ^9.0.0
+  qr_flutter: ^4.1.0
+
+  # Charts / Analytics
+  fl_chart: ^0.67.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  build_runner: ^2.4.8
+  riverpod_generator: ^2.4.0
+  json_serializable: ^6.7.1
+  freezed: ^2.5.2
+  freezed_annotation: ^2.4.1
+  mocktail: ^1.0.3
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
+    - assets/fonts/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700

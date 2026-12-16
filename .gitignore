@@ -1,0 +1,34 @@
+# Dependencies & compiled artifacts
+node_modules/
+functions/node_modules/
+functions/lib/
+web/node_modules/
+web/dist/
+
+# Android build intermediates & signing keys (NEVER commit keystores)
+android_build/bin/
+android_build/gen/
+android_build/output/
+android_build/*.keystore
+*.keystore
+*.jks
+*.idsig
+
+# IDE & OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Flutter build & cache
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/build/
+
+# Logs & local Firebase emulator state
+*.log
+firebase-debug*.log
+.firebase/
+.env
+.env.*

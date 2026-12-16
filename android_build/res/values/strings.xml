@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SafeWalk</string>
+    <string name="emergency_sos">EMERGENCY SOS</string>
+    <string name="emergency_number">112</string>
+</resources>
