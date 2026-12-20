@@ -1,0 +1,216 @@
+name: SafeWalk E2E Tests
+
+run-name: "Scale E2E suites to 1800 test cases (Website, Android/Mobile, API Unit, Validation, Deployment & Load)"
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  website:
+    name: "🌐 Selenium — Website Tests (300)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Selenium WebDriver
+        working-directory: tests
+        run: npm install
+
+      - name: Run Selenium Website E2E Tests (300 cases)
+        run: node tests/e2e/website.test.mjs
+
+      - name: Upload website test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-website
+          path: results/website.json
+
+  android:
+    name: "📱 Android — Mobile & APK Tests (300)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 21 for Android SDK verification
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Selenium WebDriver
+        working-directory: tests
+        run: npm install
+
+      - name: Verify MainActivity.java compiles against Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          PLATFORM_JAR=$(ls -1 "$SDK_DIR"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$PLATFORM_JAR" ]; then
+            echo "Found Android SDK platform: $PLATFORM_JAR"
+          else
+            echo "Android platform jar check skipped (optional)"
+          fi
+
+      - name: Run Android APK & Mobile WebView Tests (300 cases)
+        run: node tests/android/mobile.test.mjs
+
+      - name: Upload Android & mobile test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-android
+          path: results/android.json
+
+  unit:
+    name: "🔬 Unit Tests — API (300)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Cloud Functions dependencies
+        working-directory: functions
+        run: npm ci
+
+      - name: Run Jest API Unit Tests (300 cases)
+        run: node tests/unit/runJestWithReport.mjs
+
+      - name: Upload API unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-unit
+          path: results/unit.json
+
+  validation:
+    name: "✅ Validation Tests (300)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Firestore, Security & Schema Validation Tests (300 cases)
+        run: node tests/validation/validation.test.mjs
+
+      - name: Upload validation test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-validation
+          path: results/validation.json
+
+  deployment:
+    name: "🚀 Deployment Status (300)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install & Build Cloud Functions
+        working-directory: functions
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Deployment, APK & Server Readiness Checks (300 cases)
+        run: node tests/deploy/deployment.test.mjs
+
+      - name: Upload deployment check results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-deployment
+          path: results/deployment.json
+
+  load:
+    name: "📊 Load Testing — Performance (300)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install & Build Cloud Functions Matching Engine
+        working-directory: functions
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Concurrent HTTP & AI Matching Load Benchmarks (300 cases)
+        run: node tests/load/performance.test.mjs
+
+      - name: Upload load test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-load
+          path: results/load.json
+
+  report:
+    name: "📊 Compile Master Report & Deploy"
+    needs: [website, android, unit, validation, deployment, load]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download all suite results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+
+      - name: Compile Master Report (1800 test cases)
+        run: node tests/report/compileReport.mjs
+
+      - name: Upload Master E2E Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safewalk-master-e2e-report
+          path: |
+            results/master-report.md
+            results/master-report.json

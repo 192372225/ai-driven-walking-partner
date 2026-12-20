@@ -1,9 +1,12 @@
 # Dependencies & compiled artifacts
 node_modules/
+tests/node_modules/
 functions/node_modules/
 functions/lib/
 web/node_modules/
 web/dist/
+results/
+se-metadata.json
 
 # Android build intermediates & signing keys (NEVER commit keystores)
 android_build/bin/

@@ -1,0 +1,9 @@
+{
+  "name": "safewalk-test-suites",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SafeWalk E2E, Android/Mobile, Validation, Deployment & Performance Test Suites",
+  "dependencies": {
+    "selenium-webdriver": "^4.25.0"
+  }
+}
