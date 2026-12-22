@@ -586,25 +586,52 @@
       </div>
 
       <!-- Navigation for User Page -->
-      <nav id="user-nav" style="display: none;">
+      <nav id="user-nav" style="display: none; flex-wrap: wrap;">
+        <button id="nav-btn-home" class="nav-link" onclick="showUserTab('home')">
+          🏠 Home
+        </button>
+        <button id="nav-btn-partners" class="nav-link" onclick="showUserTab('partners')">
+          🤝 Find Partner
+        </button>
         <button id="nav-btn-map" class="nav-link active" onclick="showUserTab('map')">
-          🗺️ Safe Map &amp; Route
+          🗺️ Safe Map
         </button>
         <button id="nav-btn-friends" class="nav-link" onclick="showUserTab('friends')">
-          👥 Walking Friends
+          👥 Friends
+        </button>
+        <button id="nav-btn-history" class="nav-link" onclick="showUserTab('history')">
+          📜 History
+        </button>
+        <button id="nav-btn-profile" class="nav-link" onclick="showUserTab('profile')">
+          👤 Profile
         </button>
         <button id="nav-btn-help" class="nav-link" onclick="showUserTab('help')">
-          🚨 Emergency Help
+          🚨 SOS &amp; Help
         </button>
       </nav>
 
       <!-- Navigation for Admin Page -->
-      <nav id="admin-nav" style="display: none;">
+      <nav id="admin-nav" style="display: none; flex-wrap: wrap;">
+        <button id="admin-btn-overview" class="nav-link" onclick="showAdminTab('overview')">
+          📊 Dashboard
+        </button>
         <button id="admin-btn-users" class="nav-link active" onclick="showAdminTab('users')">
-          👥 All Users (Add / Remove)
+          👥 Users
+        </button>
+        <button id="admin-btn-sessions" class="nav-link" onclick="showAdminTab('sessions')">
+          🚶 Sessions
         </button>
         <button id="admin-btn-reports" class="nav-link" onclick="showAdminTab('reports')">
-          🚩 User Reports (<span id="admin-reports-badge">1</span>)
+          🚨 Emergency &amp; Reports (<span id="admin-reports-badge">1</span>)
+        </button>
+        <button id="admin-btn-reviews" class="nav-link" onclick="showAdminTab('reviews')">
+          ⭐ Reviews
+        </button>
+        <button id="admin-btn-analytics" class="nav-link" onclick="showAdminTab('analytics')">
+          📈 Analytics
+        </button>
+        <button id="admin-btn-settings" class="nav-link" onclick="showAdminTab('settings')">
+          ⚙️ Settings
         </button>
       </nav>
 
@@ -832,6 +859,106 @@
         </div>
       </div>
 
+      <!-- ─── TAB 0: HOME DASHBOARD ─── -->
+      <div id="user-tab-home-content" style="display: none;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px;">
+          <div class="card">
+            <div style="font-size: 11px; color: var(--text-gray); font-weight: 700;">📡 CURRENT LOCATION</div>
+            <div id="home-gps-text" style="font-size: 14px; font-weight: 800; margin-top: 4px;">12.9716, 77.5946</div>
+            <button class="btn btn-gray" style="margin-top: 8px; padding: 5px 10px; font-size: 11.5px;" onclick="locateUserGPS()">Update GPS</button>
+          </div>
+          <div class="card">
+            <div style="font-size: 11px; color: var(--text-gray); font-weight: 700;">🛡️ SAFETY STATUS</div>
+            <div id="home-safety-status" style="font-size: 14px; font-weight: 800; color: var(--green-brand); margin-top: 4px;">Safe • Standby</div>
+            <button class="btn btn-green" style="margin-top: 8px; padding: 5px 10px; font-size: 11.5px;" onclick="startWebWalkingSession()">▶ Start Safe Walk</button>
+          </div>
+          <div class="card">
+            <div style="font-size: 11px; color: var(--text-gray); font-weight: 700;">🤝 PARTNER MATCHING</div>
+            <div id="home-partners-count" style="font-size: 14px; font-weight: 800; margin-top: 4px;">Nearby Walkers Online</div>
+            <button class="btn btn-green" style="margin-top: 8px; padding: 5px 10px; font-size: 11.5px;" onclick="showUserTab('partners')">Find Walking Partner</button>
+          </div>
+          <div class="card">
+            <div style="font-size: 11px; color: var(--text-gray); font-weight: 700;">👨‍👩‍👧 TRUSTED CONTACTS</div>
+            <div id="home-contacts-count" style="font-size: 14px; font-weight: 800; margin-top: 4px;">0 Emergency Contacts</div>
+            <button class="btn btn-gray" style="margin-top: 8px; padding: 5px 10px; font-size: 11.5px;" onclick="showUserTab('friends')">Manage Friends &amp; SOS</button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px;">
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h3 style="font-size: 15px; font-weight: 800;">🔔 Notifications</h3>
+              <button class="btn btn-gray" style="padding: 4px 8px; font-size: 11px;" onclick="markWebNotificationsRead()">Mark All Read</button>
+            </div>
+            <div id="home-notifications-list" style="font-size: 12.5px; color: var(--text-gray);">No new notifications.</div>
+          </div>
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h3 style="font-size: 15px; font-weight: 800;">📜 Recent Walking History</h3>
+              <button class="btn btn-gray" style="padding: 4px 8px; font-size: 11px;" onclick="showUserTab('history')">View All</button>
+            </div>
+            <div id="home-history-preview" style="font-size: 12.5px; color: var(--text-gray);">Start a safe walk to record session history.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB 0B: FIND PARTNER & ACTIVE SESSION ─── -->
+      <div id="user-tab-partners-content" style="display: none;">
+        <div id="active-session-card" class="card" style="display: none; border: 2px solid var(--green-brand); margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <span class="pill pill-green">🟢 ACTIVE WALKING SESSION</span>
+              <h3 id="active-session-title" style="font-size: 16px; font-weight: 800; margin-top: 6px;">Walking Session</h3>
+              <p id="active-session-meta" style="font-size: 12px; color: var(--text-gray);"></p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button id="btn-session-share-toggle" class="btn btn-gray" onclick="toggleSessionLocationConsent()">📡 Live Share: ON</button>
+              <button class="btn btn-green" onclick="showUserTab('map')">🗺️ View Route</button>
+              <button class="btn btn-red" onclick="endWebWalkingSession()">🏁 End Session</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <h2 style="font-size: 16px; font-weight: 800;">🤖 AI-Assisted Walking Partner Discovery</h2>
+            <button class="btn btn-green" style="font-size: 12px; padding: 6px 12px;" onclick="loadPartnerMatchesWeb()">🔍 Find Compatible Partners</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+            <select id="match-filter-speed" class="input-box" onchange="loadPartnerMatchesWeb()">
+              <option value="all">Speed: Any</option>
+              <option value="slow">Slow (~3.5 km/h)</option>
+              <option value="moderate" selected>Moderate (~4.8 km/h)</option>
+              <option value="fast">Brisk (~6.0 km/h)</option>
+            </select>
+            <select id="match-filter-time" class="input-box" onchange="loadPartnerMatchesWeb()">
+              <option value="all">Time: Any</option>
+              <option value="morning">Morning (6–9 AM)</option>
+              <option value="evening" selected>Evening (5–9 PM)</option>
+              <option value="night">Night (9–11 PM)</option>
+            </select>
+            <select id="match-filter-radius" class="input-box" onchange="loadPartnerMatchesWeb()">
+              <option value="2">Within 2 km</option>
+              <option value="5" selected>Within 5 km</option>
+              <option value="10">Within 10 km</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 16px;">
+          <div class="card">
+            <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 8px;">📥 Incoming Partner Requests</h3>
+            <div id="web-incoming-partner-reqs" style="font-size: 12.5px; color: var(--text-gray);">No pending requests.</div>
+          </div>
+          <div class="card">
+            <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 8px;">📤 Outgoing Requests &amp; Accepted Partners</h3>
+            <div id="web-outgoing-partner-reqs" style="font-size: 12.5px; color: var(--text-gray);">No outgoing requests yet.</div>
+          </div>
+        </div>
+
+        <div id="web-matched-partners-list" class="partner-grid"></div>
+      </div>
+
       <!-- ─── TAB 1: SAFE MAP ─── -->
       <div id="user-tab-map-content">
         <div class="map-layout-grid" style="display: grid; grid-template-columns: 1fr 330px; gap: 18px;">
@@ -901,9 +1028,38 @@
               </div>
             </div>
 
-            <button class="btn btn-green" style="width: 100%; margin-top: 12px;" onclick="showUserTab('friends')">
-              👥 View Walking Friends
+            <button class="btn btn-green" style="width: 100%; margin-top: 12px;" onclick="startWebWalkingSession()">
+              🚶 Start Safe Walking Session
             </button>
+          </div>
+        </div>
+
+        <!-- Bus Stop Safety Rating & Reviews System -->
+        <div class="card" style="margin-top: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <h3 style="font-size: 15px; font-weight: 800;">🚌 Bus Stop &amp; Walking Corridor Safety Ratings</h3>
+            <span class="pill pill-green">Real User Reviews</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
+            <select id="bus-stop-select" class="input-box">
+              <option value="MG Road Metro Bus Stop">MG Road Metro Bus Stop</option>
+              <option value="Indiranagar 100ft Bus Stop">Indiranagar 100ft Bus Stop</option>
+              <option value="Brigade Road Junction Stop">Brigade Road Junction Stop</option>
+              <option value="Cubbon Park Gate Bus Stop">Cubbon Park Gate Bus Stop</option>
+              <option value="Koramangala 5th Block Stop">Koramangala 5th Block Stop</option>
+            </select>
+            <select id="bus-stop-rating-val" class="input-box">
+              <option value="5">5 ★ Very Safe &amp; Well Lit</option>
+              <option value="4">4 ★ Safe</option>
+              <option value="3">3 ★ Moderate Caution</option>
+              <option value="2">2 ★ Poor Lighting / Caution</option>
+              <option value="1">1 ★ Unsafe Condition</option>
+            </select>
+            <input id="bus-stop-review-text" class="input-box" type="text" placeholder="Lighting, police presence, crowd..." />
+            <button class="btn btn-green" onclick="submitWebBusStopReview()">⭐ Submit Review</button>
+          </div>
+          <div id="web-bus-stop-reviews-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; font-size: 12px;">
+            <div style="color: var(--text-gray);">Sign in with Firebase to view &amp; post live bus-stop safety reviews.</div>
           </div>
         </div>
       </div>
@@ -934,6 +1090,103 @@
           <div id="list-other-friends" class="partner-grid"></div>
         </div>
 
+        <!-- SECTION C: Firebase Friends Requests & Emergency Contacts -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 24px;">
+          <div class="card">
+            <h3 style="font-size: 14.5px; font-weight: 800; margin-bottom: 8px;">🤝 Friends &amp; Consent Location Sharing</h3>
+            <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+              <input id="web-friend-email" class="input-box" type="email" placeholder="Friend email address..." />
+              <button class="btn btn-green" onclick="sendWebFriendRequest()">Add</button>
+            </div>
+            <div id="web-friends-firebase-list" style="font-size: 12.5px; color: var(--text-gray);">Sign in to manage friends and live location sharing.</div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size: 14.5px; font-weight: 800; margin-bottom: 8px;">🆘 Emergency Contacts</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-bottom: 10px;">
+              <input id="web-ec-name" class="input-box" type="text" placeholder="Contact Name" />
+              <input id="web-ec-phone" class="input-box" type="tel" placeholder="+91..." />
+              <button class="btn btn-red" onclick="saveWebEmergencyContact()">Save</button>
+            </div>
+            <div id="web-ec-list" style="font-size: 12.5px; color: var(--text-gray);">No emergency contacts saved yet.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ─── TAB 2B: WALKING HISTORY ─── -->
+      <div id="user-tab-history-content" style="display: none;">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h2 style="font-size: 16px; font-weight: 800;">📜 Completed &amp; Active Walking History</h2>
+            <button class="btn btn-gray" style="font-size: 12px;" onclick="loadWebWalkingHistory()">🔄 Refresh</button>
+          </div>
+          <div id="web-walking-history-list" style="font-size: 13px; color: var(--text-gray);">
+            Sign in and complete walking sessions to track routes, partners, and partner ratings.
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB 2C: MY PROFILE ─── -->
+      <div id="user-tab-profile-content" style="display: none;">
+        <div class="card" style="max-width: 680px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 style="font-size: 16px; font-weight: 800;">👤 My Walking Profile &amp; Preferences</h2>
+            <span id="prof-verified-pill" class="pill pill-green">Verified Member</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Full Name</label>
+              <input id="web-prof-name" class="input-box" type="text" />
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Email</label>
+              <input id="web-prof-email" class="input-box" type="email" disabled />
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Phone Number</label>
+              <input id="web-prof-phone" class="input-box" type="tel" placeholder="+91..." />
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Age (18+)</label>
+              <input id="web-prof-age" class="input-box" type="number" min="18" max="100" value="24" />
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Gender (Optional)</label>
+              <select id="web-prof-gender" class="input-box">
+                <option value="">Prefer not to say</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="non_binary">Non-binary</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Walking Speed</label>
+              <select id="web-prof-speed" class="input-box">
+                <option value="slow">Slow</option>
+                <option value="moderate">Moderate</option>
+                <option value="fast">Fast</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Preferred Time</label>
+              <select id="web-prof-time" class="input-box">
+                <option value="morning">Morning</option>
+                <option value="evening">Evening</option>
+                <option value="night">Night</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700;">Preferred Distance (km)</label>
+              <input id="web-prof-dist" class="input-box" type="number" min="1" max="20" value="3" />
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px;">
+            <div id="web-prof-stats" style="font-size: 12px; color: var(--text-gray);">Sessions: 0 • Rating: --</div>
+            <button class="btn btn-green" onclick="saveWebProfile()">💾 Save Profile to Firebase</button>
+          </div>
+          <div id="web-prof-msg" style="margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--green-brand);"></div>
+        </div>
       </div>
 
       <!-- ─── TAB 3: EMERGENCY HELP ─── -->
@@ -999,6 +1252,24 @@
         </div>
       </div>
 
+      <!-- Admin Tab 0: Overview -->
+      <div id="admin-tab-overview-content" style="display: none;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px;">
+          <div class="card"><div style="font-size:11px;color:var(--text-gray);font-weight:700;">TOTAL USERS</div><div id="kpi-total-users" style="font-size:24px;font-weight:900;color:var(--green-brand);">0</div></div>
+          <div class="card"><div style="font-size:11px;color:var(--text-gray);font-weight:700;">ONLINE NOW</div><div id="kpi-online-users" style="font-size:24px;font-weight:900;color:var(--blue-accent);">0</div></div>
+          <div class="card"><div style="font-size:11px;color:var(--text-gray);font-weight:700;">WALKING SESSIONS</div><div id="kpi-total-sessions" style="font-size:24px;font-weight:900;">0</div></div>
+          <div class="card"><div style="font-size:11px;color:var(--text-gray);font-weight:700;">ACTIVE SOS ALERTS</div><div id="kpi-active-sos" style="font-size:24px;font-weight:900;color:var(--red-emergency);">0</div></div>
+          <div class="card"><div style="font-size:11px;color:var(--text-gray);font-weight:700;">PENDING REPORTS</div><div id="kpi-pending-reports" style="font-size:24px;font-weight:900;color:var(--gold-trust);">0</div></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="font-size:15px;font-weight:800;">🔐 Role-Separated Admin Controls</h3>
+            <button class="btn btn-green" style="font-size:12px;padding:6px 12px;" onclick="refreshAdminFirebaseData()">🔄 Refresh All Firebase Metrics</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--text-gray);">Verified Administrators access user management, session monitoring, SOS emergency dispatch logs, review moderation, and matching analytics. Regular users are isolated to the User App by Firestore rules and role verification.</p>
+        </div>
+      </div>
+
       <!-- Admin Tab 1: All Users (Add / Remove) -->
       <div id="admin-tab-users-content">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
@@ -1029,8 +1300,25 @@
         </div>
       </div>
 
-      <!-- Admin Tab 2: User Reports -->
+      <!-- Admin Tab 1B: Walking Sessions -->
+      <div id="admin-tab-sessions-content" style="display: none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="font-size:16px;font-weight:800;">🚶 Walking Sessions Monitoring</h2>
+          <button class="btn btn-gray" style="font-size:12px;" onclick="refreshAdminFirebaseData()">🔄 Refresh</button>
+        </div>
+        <div id="admin-sessions-list" class="card" style="font-size:12.5px;color:var(--text-gray);">Loading walking sessions...</div>
+      </div>
+
+      <!-- Admin Tab 2: Emergency SOS & User Reports -->
       <div id="admin-tab-reports-content" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h2 style="font-size: 16px; font-weight: 800;">🚨 Live Emergency SOS Incidents</h2>
+          <button class="btn btn-gray" style="font-size: 12px;" onclick="refreshAdminFirebaseData()">🔄 Refresh</button>
+        </div>
+        <div class="card" style="padding: 14px; margin-bottom: 16px;">
+          <div id="admin-sos-list" style="font-size: 12.5px; color: var(--text-gray);">No active SOS incidents.</div>
+        </div>
+
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
           <h2 style="font-size: 16px; font-weight: 800;">🚩 User Complaints &amp; Reports</h2>
           <span style="font-size: 12px; color: var(--text-gray);">Users can report another walker for safety</span>
@@ -1040,6 +1328,37 @@
           <div id="reports-list">
             <!-- Filled by JS -->
           </div>
+        </div>
+      </div>
+
+      <!-- Admin Tab 3: Reviews Moderation -->
+      <div id="admin-tab-reviews-content" style="display: none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="font-size:16px;font-weight:800;">⭐ Bus-Stop &amp; Corridor Reviews Moderation</h2>
+          <button class="btn btn-gray" style="font-size:12px;" onclick="refreshAdminFirebaseData()">🔄 Refresh</button>
+        </div>
+        <div id="admin-reviews-list" class="card" style="font-size:12.5px;color:var(--text-gray);">No submitted reviews loaded yet.</div>
+      </div>
+
+      <!-- Admin Tab 4: Analytics -->
+      <div id="admin-tab-analytics-content" style="display: none;">
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:12px;">📈 SafeWalk Platform Analytics</h2>
+        <div id="admin-analytics-box" class="card" style="font-size:13px;line-height:1.8;color:var(--text-gray);">Loading analytics...</div>
+      </div>
+
+      <!-- Admin Tab 5: Admin Settings & AI Matching Weights -->
+      <div id="admin-tab-settings-content" style="display: none;">
+        <div class="card" style="max-width:560px;">
+          <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">⚙️ AI Matching Engine Weights</h2>
+          <p style="font-size:12px;color:var(--text-gray);margin-bottom:12px;">Saved directly to Firestore <code>applicationSettings/matchingWeights</code>.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div><label style="font-size:11px;font-weight:700;">Proximity Weight</label><input id="w-proximity" class="input-box" type="number" step="0.05" value="0.25" /></div>
+            <div><label style="font-size:11px;font-weight:700;">Route Overlap Weight</label><input id="w-route" class="input-box" type="number" step="0.05" value="0.20" /></div>
+            <div><label style="font-size:11px;font-weight:700;">Verification Weight</label><input id="w-verified" class="input-box" type="number" step="0.01" value="0.05" /></div>
+            <div><label style="font-size:11px;font-weight:700;">Rating Weight</label><input id="w-rating" class="input-box" type="number" step="0.01" value="0.03" /></div>
+          </div>
+          <button class="btn btn-purple" style="margin-top:12px;" onclick="saveAdminMatchingWeights()">💾 Save Matching Weights</button>
+          <div id="admin-weights-msg" style="margin-top:8px;font-size:12px;font-weight:700;color:var(--green-brand);"></div>
         </div>
       </div>
 
@@ -1463,40 +1782,63 @@
       const msgEl = document.getElementById('login-auth-msg');
       if (msgEl) msgEl.style.display = 'none';
 
-      // Attempt live Firebase Auth when an email is provided and SDK is loaded
+      // Enforce: Admins cannot self-register from public registration
+      if (isRegisterMode && currentRole === 'admin') {
+        if (msgEl) {
+          msgEl.innerText = '⛔ Administrator accounts cannot be created via public registration.';
+          msgEl.style.display = 'block';
+        }
+        return;
+      }
+
+      // Live Firebase Auth & verified role check when email is entered
       if (window.SafeWalkFirebase && id.includes('@')) {
         try {
           const res = isRegisterMode
             ? await window.SafeWalkFirebase.register(id, pass, fullName || id.split('@')[0])
             : await window.SafeWalkFirebase.signIn(id, pass);
-          isFirebaseLive = true;
-          updateFirebasePill('🔥 Firebase Live', true);
-          const isAdmin = currentRole === 'admin' || res.isAdmin;
-          currentUser = {
-            uid: res.user.uid,
-            name: res.user.displayName || id.split('@')[0],
-            role: isAdmin ? 'admin' : 'user'
-          };
-          await syncFirebaseDataOnLogin(isAdmin);
-          if (isAdmin) openAdminPage();
-          else openUserPage();
-          return;
-        } catch (err) {
-          if (isRegisterMode) {
+
+          // Role separation check: reject Admin portal entry if account is not verified admin
+          if (currentRole === 'admin' && !res.isAdmin) {
+            await window.SafeWalkFirebase.signOut();
             if (msgEl) {
-              msgEl.innerText = err?.message || 'Registration failed.';
+              msgEl.innerText = '⛔ Access Denied: This Firebase account does not have Administrator privileges.';
               msgEl.style.display = 'block';
             }
             return;
           }
-          // Fall back to Demo Mode if user is testing with default demo credentials
-          console.warn('Firebase Auth fallback to demo:', err?.code || err?.message);
+
+          isFirebaseLive = true;
+          updateFirebasePill('🔥 Firebase Live', true);
+          const verifiedRole = res.isAdmin ? 'admin' : 'user';
+          currentUser = {
+            uid: res.user.uid,
+            email: res.user.email,
+            name: res.user.displayName || id.split('@')[0],
+            role: verifiedRole
+          };
+          await syncFirebaseDataOnLogin(res.isAdmin);
+          if (res.isAdmin) openAdminPage();
+          else openUserPage();
+          return;
+        } catch (err) {
+          const code = err?.code || '';
+          // Only allow offline demo credentials when matching explicit demo addresses
+          const isDemoCredential = (id === 'mani@safewalk.com' || id === 'admin@safewalk.com') && pass === 'safewalk2026';
+          if (!isDemoCredential) {
+            if (msgEl) {
+              msgEl.innerText = err?.message || 'Authentication failed.';
+              msgEl.style.display = 'block';
+            }
+            return;
+          }
+          console.warn('Demo credential fallback:', code || err?.message);
         }
       }
 
       isFirebaseLive = false;
       updateFirebasePill('🧪 Demo Mode (Offline/Local)', false);
-      if (currentRole === 'admin' || id.toLowerCase().includes('admin')) {
+      if (currentRole === 'admin') {
         currentUser = { name: "Security Officer Sharma", role: 'admin' };
         openAdminPage();
       } else {
@@ -1551,6 +1893,9 @@
             }));
             renderReportsList();
           });
+          await refreshAdminFirebaseData();
+        } else {
+          await refreshUserFirebaseModules();
         }
       } catch (e) {
         console.warn('Firestore sync skipped:', e?.message || e);
@@ -1571,6 +1916,11 @@
     }
 
     function openUserPage() {
+      // Strictly keep verified admin separated from regular user dashboard when logged into Firebase
+      if (isFirebaseLive && currentUser?.role === 'admin') {
+        openAdminPage();
+        return;
+      }
       currentPage = 'user';
       document.getElementById('screen-login').style.display = 'none';
       document.getElementById('screen-admin').style.display = 'none';
@@ -1579,13 +1929,14 @@
       document.getElementById('user-nav').style.display = 'flex';
       document.getElementById('admin-nav').style.display = 'none';
       document.getElementById('btn-header-sos').style.display = 'inline-flex';
-      document.getElementById('btn-switch-page').style.display = 'inline-flex';
-      document.getElementById('btn-switch-text').innerText = 'Go to Admin Page ➔';
+      document.getElementById('btn-switch-page').style.display = 'none';
       document.getElementById('logged-user-box').style.display = 'flex';
-      document.getElementById('logged-name').innerText = currentUser.name;
+      document.getElementById('logged-name').innerText = currentUser?.name || 'Walker';
+      const titleEl = document.getElementById('user-title-name');
+      if (titleEl) titleEl.innerText = `Hello, ${currentUser?.name || 'Walker'}! Walking on the Safe Side`;
 
       document.getElementById('site-badge').className = 'site-tag user';
-      document.getElementById('site-badge').innerText = '👤 User Page';
+      document.getElementById('site-badge').innerText = '👤 User App';
       document.getElementById('logo-icon').className = 'logo-badge';
 
       updateRoute();
@@ -1593,6 +1944,10 @@
     }
 
     function openAdminPage() {
+      // Role-based guard: regular users cannot open the Admin Dashboard
+      if (!currentUser || currentUser.role !== 'admin') {
+        return;
+      }
       currentPage = 'admin';
       document.getElementById('screen-login').style.display = 'none';
       document.getElementById('screen-user').style.display = 'none';
@@ -1601,13 +1956,12 @@
       document.getElementById('user-nav').style.display = 'none';
       document.getElementById('admin-nav').style.display = 'flex';
       document.getElementById('btn-header-sos').style.display = 'none';
-      document.getElementById('btn-switch-page').style.display = 'inline-flex';
-      document.getElementById('btn-switch-text').innerText = 'Go to User Page ➔';
+      document.getElementById('btn-switch-page').style.display = 'none';
       document.getElementById('logged-user-box').style.display = 'flex';
       document.getElementById('logged-name').innerText = currentUser.name;
 
       document.getElementById('site-badge').className = 'site-tag admin';
-      document.getElementById('site-badge').innerText = '🛡️ Admin Page';
+      document.getElementById('site-badge').innerText = '🛡️ Admin Dashboard';
       document.getElementById('logo-icon').className = 'logo-badge admin';
 
       renderAdminTable();
@@ -1615,8 +1969,9 @@
     }
 
     function switchUserAdminPage() {
-      if (currentPage === 'admin') openUserPage();
-      else openAdminPage();
+      // Strict role separation: switching across portals is blocked for unauthorized roles
+      if (!currentUser || currentUser.role !== 'admin') return;
+      openAdminPage();
     }
 
     async function logOut() {
@@ -1644,28 +1999,36 @@
     }
 
     // ──────────────────────────────────────────────────
-    // 2. USER TABS (Map, Friends, Help)
+    // 2. USER TABS (Home, Partners, Map, Friends, History, Profile, Help)
     // ──────────────────────────────────────────────────
     function showUserTab(tabKey) {
-      document.getElementById('user-tab-map-content').style.display = tabKey === 'map' ? 'block' : 'none';
-      document.getElementById('user-tab-friends-content').style.display = tabKey === 'friends' ? 'block' : 'none';
-      document.getElementById('user-tab-help-content').style.display = tabKey === 'help' ? 'block' : 'none';
-
-      document.getElementById('nav-btn-map').classList.toggle('active', tabKey === 'map');
-      document.getElementById('nav-btn-friends').classList.toggle('active', tabKey === 'friends');
-      document.getElementById('nav-btn-help').classList.toggle('active', tabKey === 'help');
+      const tabs = ['home', 'partners', 'map', 'friends', 'history', 'profile', 'help'];
+      tabs.forEach(k => {
+        const panel = document.getElementById(`user-tab-${k}-content`);
+        if (panel) panel.style.display = k === tabKey ? 'block' : 'none';
+        const btn = document.getElementById(`nav-btn-${k}`);
+        if (btn) btn.classList.toggle('active', k === tabKey);
+      });
 
       if (tabKey === 'map' && leafletMap) {
         setTimeout(() => leafletMap.invalidateSize(), 200);
       }
+      if (tabKey === 'partners') loadPartnerMatchesWeb();
+      if (tabKey === 'history') loadWebWalkingHistory();
+      if (tabKey === 'profile') loadWebProfileIntoForm();
     }
 
     function showAdminTab(tabKey) {
-      document.getElementById('admin-tab-users-content').style.display = tabKey === 'users' ? 'block' : 'none';
-      document.getElementById('admin-tab-reports-content').style.display = tabKey === 'reports' ? 'block' : 'none';
-
-      document.getElementById('admin-btn-users').classList.toggle('active', tabKey === 'users');
-      document.getElementById('admin-btn-reports').classList.toggle('active', tabKey === 'reports');
+      const tabs = ['overview', 'users', 'sessions', 'reports', 'reviews', 'analytics', 'settings'];
+      tabs.forEach(k => {
+        const panel = document.getElementById(`admin-tab-${k}-content`);
+        if (panel) panel.style.display = k === tabKey ? 'block' : 'none';
+        const btn = document.getElementById(`admin-btn-${k}`);
+        if (btn) btn.classList.toggle('active', k === tabKey);
+      });
+      if (isFirebaseLive && tabKey !== 'users') {
+        refreshAdminFirebaseData();
+      }
     }
 
     // ──────────────────────────────────────────────────
@@ -2685,14 +3048,28 @@
     async function callSOSNow() {
       clearInterval(sosTimer);
       let fbResult = null;
+      const contacts = (isFirebaseLive && window.SafeWalkFirebase)
+        ? await window.SafeWalkFirebase.loadTrustedContacts().catch(() => [])
+        : [];
       if (isFirebaseLive && window.SafeWalkFirebase) {
         try {
-          fbResult = await window.SafeWalkFirebase.triggerSOS(currentGpsCoords.lat, currentGpsCoords.lng, 15);
+          fbResult = await window.SafeWalkFirebase.triggerSOS(
+            currentGpsCoords.lat,
+            currentGpsCoords.lng,
+            15,
+            contacts,
+            activeWebSession
+          );
         } catch (e) {
           console.warn('Firebase SOS error:', e?.message);
         }
       }
-      alert(`🚨 POLICE 112 DISPATCHED!\nYour live GPS location (${currentGpsCoords.lat.toFixed(4)}, ${currentGpsCoords.lng.toFixed(4)}) was sent to Police 112 and your family contacts.${fbResult?.alertId ? `\nFirebase Alert ID: ${fbResult.alertId}` : ''}`);
+      const statusTxt = fbResult?.alertId
+        ? `🚨 SOS Logged in Firebase (Alert ID: ${fbResult.alertId}) at GPS (${currentGpsCoords.lat.toFixed(4)}, ${currentGpsCoords.lng.toFixed(4)}). Trusted contacts recorded: ${contacts.length}. Use tel:112 / SMS on mobile for carrier dispatch.`
+        : `⚠️ Local SOS Capture at (${currentGpsCoords.lat.toFixed(4)}, ${currentGpsCoords.lng.toFixed(4)}). Sign in to Firebase to persist emergency dispatch logs and notify trusted contacts.`;
+      const hs = document.getElementById('home-safety-status');
+      if (hs) hs.innerText = '🚨 SOS Active';
+      alert(statusTxt);
       stopSOS();
     }
 
@@ -2710,6 +3087,464 @@
         if (styleSel) styleSel.value = nextStyle;
         changeMapTileStyle(nextStyle);
       }
+    }
+
+    // ──────────────────────────────────────────────────
+    // 9. COMPLETE FIREBASE WORKFLOWS (User & Admin)
+    // ──────────────────────────────────────────────────
+    let activeWebSession = null;
+    let cachedNotifIds = [];
+    let liveGpsWatchId = null;
+    let sessionLocationConsent = true;
+
+    async function refreshUserFirebaseModules() {
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      const gpsLabel = document.getElementById('home-gps-text');
+      if (gpsLabel) gpsLabel.innerText = `${currentGpsCoords.lat.toFixed(4)}, ${currentGpsCoords.lng.toFixed(4)}`;
+
+      await Promise.allSettled([
+        loadWebTrustedContacts(),
+        loadWebFriendsModule(),
+        loadPartnerMatchesWeb(),
+        loadWebWalkingHistory(),
+        loadWebBusStopReviews(),
+        loadWebProfileIntoForm()
+      ]);
+
+      window.SafeWalkFirebase.subscribeNotifications((items) => {
+        const unread = items.filter((n) => !n.read);
+        cachedNotifIds = unread.map((n) => n.id);
+        const box = document.getElementById('home-notifications-list');
+        if (!box) return;
+        if (!items.length) {
+          box.innerHTML = 'No notifications yet.';
+          return;
+        }
+        box.innerHTML = items.slice(0, 8).map((n) =>
+          `<div style="padding:6px 0;border-bottom:1px solid var(--border-color);">
+            <strong>${n.read ? '' : '🔵 '}${n.title || 'Update'}</strong>
+            <div style="font-size:11.5px;">${n.body || ''}</div>
+          </div>`
+        ).join('');
+      });
+
+      window.SafeWalkFirebase.subscribeActiveSessions((sessions) => {
+        const active = sessions.find((s) => s.status === 'active') || null;
+        activeWebSession = active;
+        const card = document.getElementById('active-session-card');
+        if (card) card.style.display = active ? 'block' : 'none';
+        if (active) {
+          const title = document.getElementById('active-session-title');
+          const meta = document.getElementById('active-session-meta');
+          if (title) title.innerText = `${active.originName || 'Start'} ➔ ${active.destinationName || 'Dest'}`;
+          if (meta) meta.innerText = `Partner: ${active.partnerName || 'Solo Safe Walk'} • Est: ${active.distanceKm || 0} km (~${active.durationMinutes || 0} min)`;
+        }
+      });
+    }
+
+    async function markWebNotificationsRead() {
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      await window.SafeWalkFirebase.markAllNotificationsRead(cachedNotifIds);
+    }
+
+    async function loadPartnerMatchesWeb() {
+      const box = document.getElementById('web-matched-partners-list');
+      if (!box) return;
+      const speed = document.getElementById('match-filter-speed')?.value || 'all';
+      const radiusKm = Number(document.getElementById('match-filter-radius')?.value || 5);
+      const p1 = places[chosenStart] || places['mg_road'];
+
+      const pool = walkers.filter((w) => {
+        if (speed !== 'all' && w.pace && !String(w.pace).toLowerCase().includes(speed)) return false;
+        const dKm = haversineMeters(p1.lat, p1.lng, w.lat || p1.lat, w.lng || p1.lng) / 1000;
+        return dKm <= radiusKm;
+      });
+
+      box.innerHTML = pool.length ? pool.map((w) => {
+        const dKm = (haversineMeters(p1.lat, p1.lng, w.lat || p1.lat, w.lng || p1.lng) / 1000).toFixed(2);
+        const uidStr = String(w.uid || w.id);
+        return `<div class="card">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+            <img src="${w.photo}" alt="${w.name}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;" />
+            <div>
+              <strong>${w.name}</strong>
+              <div style="font-size:11.5px;color:var(--text-gray);">~${dKm} km away • ★ ${w.rating || 4.8} • ${w.pace || 'Moderate'}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-green" style="flex:1;font-size:11.5px;" onclick='sendWebPartnerRequest(${JSON.stringify(uidStr)}, ${JSON.stringify(w.name)})'>🤝 Request Walk</button>
+            <button class="btn btn-gray" style="font-size:11.5px;" onclick='openSafetyModal(${JSON.stringify(w.id)})'>Profile</button>
+          </div>
+        </div>`;
+      }).join('') : '<div style="color:var(--text-gray);">No partners match current filters.</div>';
+
+      const cntEl = document.getElementById('home-partners-count');
+      if (cntEl) cntEl.innerText = `${pool.length} Walkers Nearby`;
+
+      if (isFirebaseLive && window.SafeWalkFirebase) {
+        const reqs = await window.SafeWalkFirebase.loadPartnerRequests().catch(() => ({ incoming: [], outgoing: [] }));
+        const inBox = document.getElementById('web-incoming-partner-reqs');
+        const outBox = document.getElementById('web-outgoing-partner-reqs');
+        if (inBox) {
+          inBox.innerHTML = reqs.incoming.length
+            ? reqs.incoming.map((r) => `<div style="padding:6px 0;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span><strong>${r.fromName || 'Walker'}</strong> (${r.status})</span>
+                ${r.status === 'pending' ? `<span><button class="btn btn-green" style="padding:3px 7px;font-size:11px;" onclick="respondWebPartnerRequest('${r.id}','accepted','${r.fromUid}','${r.fromName || 'Partner'}')">Accept</button> <button class="btn btn-red" style="padding:3px 7px;font-size:11px;" onclick="respondWebPartnerRequest('${r.id}','rejected','${r.fromUid}','')">Decline</button></span>` : ''}
+              </div>`).join('')
+            : 'No incoming partner requests.';
+        }
+        if (outBox) {
+          outBox.innerHTML = reqs.outgoing.length
+            ? reqs.outgoing.map((r) => `<div style="padding:6px 0;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;">
+                <span>To <strong>${r.toName || r.toUid}</strong> — <strong>${r.status}</strong></span>
+                ${r.status === 'accepted' ? `<button class="btn btn-green" style="padding:3px 8px;font-size:11px;" onclick='startWebWalkingSession(${JSON.stringify(r.toUid)}, ${JSON.stringify(r.toName || "Partner")})'>Start Walk</button>` : ''}
+              </div>`).join('')
+            : 'No outgoing partner requests.';
+        }
+      }
+    }
+
+    async function sendWebPartnerRequest(toUid, toName) {
+      if (!isFirebaseLive || !window.SafeWalkFirebase) {
+        alert('Sign in with Firebase email account to send real partner requests.');
+        return;
+      }
+      try {
+        await window.SafeWalkFirebase.sendPartnerRequest(toUid, toName, { start: chosenStart, end: chosenEnd });
+        alert(`✓ Walking partner request sent to ${toName}!`);
+        await loadPartnerMatchesWeb();
+      } catch (e) {
+        alert(e?.message || 'Could not send request.');
+      }
+    }
+
+    async function respondWebPartnerRequest(id, status, fromUid, fromName) {
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      await window.SafeWalkFirebase.respondPartnerRequest(id, status, fromUid);
+      if (status === 'accepted') {
+        await startWebWalkingSession(fromUid, fromName);
+      }
+      await loadPartnerMatchesWeb();
+    }
+
+    async function startWebWalkingSession(partnerUid = '', partnerName = 'Solo Safe Walk') {
+      const p1 = places[chosenStart] || places['mg_road'];
+      const p2 = places[chosenEnd] || places['tech_park'];
+      const distKm = Number((haversineMeters(p1.lat, p1.lng, p2.lat, p2.lng) / 1000).toFixed(2));
+      const durationMin = Math.max(1, Math.round(distKm * 12.5));
+      if (isFirebaseLive && window.SafeWalkFirebase) {
+        const res = await window.SafeWalkFirebase.startWalkingSession({
+          partnerUid,
+          partnerName,
+          originName: p1.name,
+          destinationName: p2.name,
+          distanceKm: distKm,
+          durationMin
+        });
+        activeWebSession = { id: res.sessionId, partnerUid, partnerName, originName: p1.name, destinationName: p2.name, distanceKm: distKm, durationMinutes: durationMin, status: 'active' };
+      } else {
+        activeWebSession = { id: 'local-' + Date.now(), partnerUid, partnerName, originName: p1.name, destinationName: p2.name, distanceKm: distKm, durationMinutes: durationMin, status: 'active' };
+      }
+      const hs = document.getElementById('home-safety-status');
+      if (hs) hs.innerText = '🚶 Walking Session Active';
+      showUserTab('partners');
+      if (navigator.geolocation && sessionLocationConsent && !liveGpsWatchId) {
+        liveGpsWatchId = navigator.geolocation.watchPosition((pos) => {
+          currentGpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          if (isFirebaseLive && window.SafeWalkFirebase && sessionLocationConsent) {
+            window.SafeWalkFirebase.syncActiveLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy || 15).catch(() => {});
+          }
+        }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
+      }
+    }
+
+    async function toggleSessionLocationConsent() {
+      sessionLocationConsent = !sessionLocationConsent;
+      const btn = document.getElementById('btn-session-share-toggle');
+      if (btn) btn.innerText = sessionLocationConsent ? '📡 Live Share: ON' : '⏸ Live Share: PAUSED';
+      if (isFirebaseLive && window.SafeWalkFirebase && activeWebSession?.partnerUid) {
+        await window.SafeWalkFirebase.toggleLocationShare(activeWebSession.partnerUid, sessionLocationConsent);
+      }
+    }
+
+    async function endWebWalkingSession() {
+      if (liveGpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(liveGpsWatchId);
+        liveGpsWatchId = null;
+      }
+      if (isFirebaseLive && window.SafeWalkFirebase && activeWebSession) {
+        await window.SafeWalkFirebase.endWalkingSession(activeWebSession);
+      }
+      activeWebSession = null;
+      const card = document.getElementById('active-session-card');
+      if (card) card.style.display = 'none';
+      const hs = document.getElementById('home-safety-status');
+      if (hs) hs.innerText = 'Safe • Standby';
+      await loadWebWalkingHistory();
+      alert('✓ Walking session completed and saved to History.');
+    }
+
+    async function loadWebWalkingHistory() {
+      const box = document.getElementById('web-walking-history-list');
+      const homePrev = document.getElementById('home-history-preview');
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      const list = await window.SafeWalkFirebase.loadWalkingHistory().catch(() => []);
+      const html = list.length ? list.map((h) => `<div style="padding:8px 0;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <div><strong>${h.originName || 'Start'} ➔ ${h.destinationName || 'End'}</strong><div style="font-size:11.5px;color:var(--text-gray);">Partner: ${h.partnerName || 'Solo'} • ${h.distanceKm || 0} km • ${h.durationMinutes || 0} min • ${h.status}</div></div>
+        ${h.partnerUid ? `<button class="btn btn-gray" style="padding:4px 9px;font-size:11px;" onclick='rateWebPartner(${JSON.stringify(h.partnerUid)}, ${JSON.stringify(h.partnerName || "Partner")}, ${JSON.stringify(h.sessionId || h.id)})'>⭐ Rate Partner</button>` : ''}
+      </div>`).join('') : 'No completed walking sessions recorded yet.';
+      if (box) box.innerHTML = html;
+      if (homePrev) homePrev.innerHTML = list.length ? `${list.length} completed walks. Latest: ${list[0].originName || 'Route'} ➔ ${list[0].destinationName || 'Dest'}` : 'No walking history yet.';
+    }
+
+    async function rateWebPartner(targetUid, targetName, sessionId) {
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      const score = parseInt(prompt(`Rate your walk with ${targetName} (1-5):`, '5') || '5', 10);
+      const comment = prompt('Short feedback (optional):', 'Safe and punctual walking partner.') || '';
+      await window.SafeWalkFirebase.submitPartnerRating({ targetUid, targetName, rating: score, comment, sessionId });
+      alert(`✓ Thank you! Submitted ${score}★ rating for ${targetName}.`);
+    }
+
+    async function sendWebFriendRequest() {
+      const email = document.getElementById('web-friend-email')?.value.trim();
+      if (!email) return;
+      if (!isFirebaseLive || !window.SafeWalkFirebase) {
+        alert('Sign in with Firebase first to add registered friends.');
+        return;
+      }
+      try {
+        const name = await window.SafeWalkFirebase.sendFriendRequestByEmail(email);
+        document.getElementById('web-friend-email').value = '';
+        alert(`✓ Friend request sent to ${name}!`);
+        await loadWebFriendsModule();
+      } catch (e) {
+        alert(e?.message || 'Could not send friend request.');
+      }
+    }
+
+    async function loadWebFriendsModule() {
+      const box = document.getElementById('web-friends-firebase-list');
+      if (!box || !isFirebaseLive || !window.SafeWalkFirebase) return;
+      const { friends, incoming, grants } = await window.SafeWalkFirebase.loadFriendsAndRequests().catch(() => ({ friends: [], incoming: [], grants: [] }));
+      const uid = window.SafeWalkFirebase.currentUser?.uid;
+      let html = '';
+      if (incoming.length) {
+        html += '<div style="margin-bottom:8px;"><strong>Incoming Friend Requests:</strong></div>' + incoming.map((r) =>
+          `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;">
+            <span>${r.fromName || 'User'}</span>
+            <span><button class="btn btn-green" style="padding:2px 7px;font-size:11px;" onclick='respondWebFriendRequest("${r.id}","${r.fromUid}",${JSON.stringify(r.fromName || "Friend")},"accepted")'>Accept</button> <button class="btn btn-red" style="padding:2px 7px;font-size:11px;" onclick='respondWebFriendRequest("${r.id}","${r.fromUid}","","rejected")'>Reject</button></span>
+          </div>`
+        ).join('');
+      }
+      if (friends.length) {
+        html += '<div style="margin-top:8px;"><strong>Accepted Friends:</strong></div>' + friends.map((f) => {
+          const otherUid = (f.uids || []).find((x) => x !== uid) || '';
+          const otherName = (f.names && f.names[otherUid]) || 'SafeWalk Friend';
+          const sharing = grants.some((g) => g.granteeUid === otherUid && g.active);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border-color);">
+            <span>${otherName}</span>
+            <span><button class="btn btn-gray" style="padding:3px 7px;font-size:11px;" onclick="toggleWebFriendLocationShare('${otherUid}', ${!sharing})">${sharing ? '⏹ Stop Share' : '📡 Share Location'}</button> <button class="btn btn-red" style="padding:3px 7px;font-size:11px;" onclick="removeWebFriend('${f.id}')">Remove</button></span>
+          </div>`;
+        }).join('');
+      }
+      box.innerHTML = html || 'No Firebase friends added yet.';
+    }
+
+    async function respondWebFriendRequest(reqId, fromUid, fromName, status) {
+      await window.SafeWalkFirebase.respondFriendRequest(reqId, fromUid, fromName, status);
+      await loadWebFriendsModule();
+    }
+    async function toggleWebFriendLocationShare(targetUid, active) {
+      await window.SafeWalkFirebase.toggleLocationShare(targetUid, active);
+      await loadWebFriendsModule();
+    }
+    async function removeWebFriend(friendshipId) {
+      await window.SafeWalkFirebase.removeFriend(friendshipId);
+      await loadWebFriendsModule();
+    }
+
+    async function loadWebTrustedContacts() {
+      const box = document.getElementById('web-ec-list');
+      const cntEl = document.getElementById('home-contacts-count');
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      const list = await window.SafeWalkFirebase.loadTrustedContacts().catch(() => []);
+      if (cntEl) cntEl.innerText = `${list.length} Emergency Contact${list.length === 1 ? '' : 's'}`;
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((c) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border-color);">
+          <span><strong>${c.name}</strong> (${c.phone})</span>
+          <button class="btn btn-red" style="padding:2px 7px;font-size:11px;" onclick="deleteWebEmergencyContact('${c.id}')">Delete</button>
+        </div>`
+      ).join('') : 'No emergency contacts saved yet.';
+    }
+
+    async function saveWebEmergencyContact() {
+      const name = document.getElementById('web-ec-name')?.value.trim();
+      const phone = document.getElementById('web-ec-phone')?.value.trim();
+      if (!name || !phone) { alert('Enter contact name and phone.'); return; }
+      if (!isFirebaseLive || !window.SafeWalkFirebase) { alert('Sign in with Firebase first.'); return; }
+      await window.SafeWalkFirebase.saveTrustedContact(null, { name, phone, relationship: 'Trusted' });
+      document.getElementById('web-ec-name').value = '';
+      document.getElementById('web-ec-phone').value = '';
+      await loadWebTrustedContacts();
+    }
+
+    async function deleteWebEmergencyContact(id) {
+      await window.SafeWalkFirebase.deleteTrustedContact(id);
+      await loadWebTrustedContacts();
+    }
+
+    async function loadWebBusStopReviews() {
+      const box = document.getElementById('web-bus-stop-reviews-list');
+      if (!box || !isFirebaseLive || !window.SafeWalkFirebase) return;
+      const list = await window.SafeWalkFirebase.loadBusStopReviews().catch(() => []);
+      box.innerHTML = list.length ? list.slice(0, 12).map((r) =>
+        `<div style="padding:9px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-page);">
+          <strong>🚌 ${r.spotName || 'Bus Stop'}</strong> — <span style="color:var(--gold-trust);font-weight:800;">${r.rating || 4} ★</span>
+          <div style="margin-top:3px;color:var(--text-gray);">${r.review || ''}</div>
+          <div style="font-size:10.5px;color:var(--text-light);margin-top:4px;">By ${r.authorName || 'Walker'}</div>
+        </div>`
+      ).join('') : '<div style="color:var(--text-gray);">No bus-stop ratings yet. Be the first to rate!</div>';
+    }
+
+    async function submitWebBusStopReview() {
+      const stopName = document.getElementById('bus-stop-select')?.value;
+      const rating = document.getElementById('bus-stop-rating-val')?.value;
+      const reviewText = document.getElementById('bus-stop-review-text')?.value.trim();
+      if (!reviewText) { alert('Please write a short bus-stop safety review.'); return; }
+      if (!isFirebaseLive || !window.SafeWalkFirebase) { alert('Sign in with Firebase first to post real reviews.'); return; }
+      await window.SafeWalkFirebase.submitBusStopReview({ stopName, category: 'bus_stop', rating, reviewText });
+      document.getElementById('bus-stop-review-text').value = '';
+      await loadWebBusStopReviews();
+    }
+
+    async function loadWebProfileIntoForm() {
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      const p = await window.SafeWalkFirebase.loadMyProfile().catch(() => null);
+      if (!p) return;
+      if (document.getElementById('web-prof-name')) document.getElementById('web-prof-name').value = p.displayName || '';
+      if (document.getElementById('web-prof-email')) document.getElementById('web-prof-email').value = p.email || '';
+      if (document.getElementById('web-prof-phone')) document.getElementById('web-prof-phone').value = p.phone || '';
+      if (document.getElementById('web-prof-age')) document.getElementById('web-prof-age').value = p.age || 24;
+      if (document.getElementById('web-prof-gender')) document.getElementById('web-prof-gender').value = p.gender || '';
+      if (document.getElementById('web-prof-speed')) document.getElementById('web-prof-speed').value = p.walkingSpeed || 'moderate';
+      if (document.getElementById('web-prof-time')) document.getElementById('web-prof-time').value = p.preferredTime || 'evening';
+      if (document.getElementById('web-prof-dist')) document.getElementById('web-prof-dist').value = p.preferredDistanceKm || 3;
+      const stats = document.getElementById('web-prof-stats');
+      if (stats) stats.innerText = `Sessions: ${p.completedWalks || 0} • Avg Rating: ${p.rating || 0}★ (${p.ratingCount || 0} reviews)`;
+      const pill = document.getElementById('prof-verified-pill');
+      if (pill) pill.innerText = p.isVerified ? '✓ Verified Account' : 'Standard Member';
+    }
+
+    async function saveWebProfile() {
+      const msg = document.getElementById('web-prof-msg');
+      if (!isFirebaseLive || !window.SafeWalkFirebase) {
+        if (msg) msg.innerText = 'Sign in with Firebase first to persist profile changes.';
+        return;
+      }
+      try {
+        await window.SafeWalkFirebase.saveMyProfile({
+          displayName: document.getElementById('web-prof-name').value.trim(),
+          phone: document.getElementById('web-prof-phone').value.trim(),
+          age: document.getElementById('web-prof-age').value,
+          gender: document.getElementById('web-prof-gender').value,
+          walkingSpeed: document.getElementById('web-prof-speed').value,
+          preferredTime: document.getElementById('web-prof-time').value,
+          preferredDistanceKm: document.getElementById('web-prof-dist').value
+        });
+        if (msg) msg.innerText = '✓ Profile saved to Firestore!';
+      } catch (e) {
+        if (msg) msg.innerText = e?.message || 'Save failed.';
+      }
+    }
+
+    async function refreshAdminFirebaseData() {
+      if (!isFirebaseLive || !window.SafeWalkFirebase || currentUser?.role !== 'admin') return;
+      const [sessions, alerts, reviews, weights] = await Promise.all([
+        window.SafeWalkFirebase.loadAdminSessions().catch(() => []),
+        window.SafeWalkFirebase.loadAdminEmergencyAlerts().catch(() => []),
+        window.SafeWalkFirebase.loadBusStopReviews().catch(() => []),
+        window.SafeWalkFirebase.loadMatchingWeights().catch(() => null)
+      ]);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = String(v); };
+      setTxt('kpi-total-users', walkers.length + 1);
+      setTxt('kpi-online-users', walkers.filter((w) => String(w.statusText).toLowerCase().includes('online')).length);
+      setTxt('kpi-total-sessions', sessions.length);
+      setTxt('kpi-active-sos', alerts.filter((a) => a.status === 'active').length);
+      setTxt('kpi-pending-reports', reportsList.filter((r) => !String(r.time).includes('dismissed')).length);
+
+      const sessBox = document.getElementById('admin-sessions-list');
+      if (sessBox) {
+        sessBox.innerHTML = sessions.length ? sessions.map((s) =>
+          `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-color);flex-wrap:wrap;gap:6px;">
+            <div><strong>${s.originName || 'Start'} ➔ ${s.destinationName || 'End'}</strong> (${s.status})<div style="font-size:11.5px;">Initiator: ${s.initiatorName || s.initiatorUid} • Partner: ${s.partnerName || 'Solo'} • ${s.distanceKm || 0} km</div></div>
+            <button class="btn btn-gray" style="font-size:11px;padding:4px 9px;" onclick="adminToggleSessionFlag('${s.id}', ${!s.flagged})">${s.flagged ? '✓ Clear Flag' : '⚠️ Flag Suspicious'}</button>
+          </div>`
+        ).join('') : 'No walking sessions in Firestore yet.';
+      }
+
+      const sosBox = document.getElementById('admin-sos-list');
+      if (sosBox) {
+        sosBox.innerHTML = alerts.length ? alerts.map((a) =>
+          `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-color);flex-wrap:wrap;gap:6px;">
+            <div><strong>🚨 ${a.displayName || a.uid}</strong> — Status: <strong>${a.status}</strong><div style="font-size:11.5px;">GPS: ${Number(a.lat || 0).toFixed(4)}, ${Number(a.lng || 0).toFixed(4)} ${a.routeSummary ? `• Route: ${a.routeSummary}` : ''}</div></div>
+            <span><button class="btn btn-gray" style="font-size:11px;padding:4px 8px;" onclick="adminUpdateSos('${a.id}','responding')">Dispatching</button> <button class="btn btn-green" style="font-size:11px;padding:4px 8px;" onclick="adminUpdateSos('${a.id}','resolved')">Resolve</button></span>
+          </div>`
+        ).join('') : 'No emergency SOS alerts recorded.';
+      }
+
+      const revBox = document.getElementById('admin-reviews-list');
+      if (revBox) {
+        revBox.innerHTML = reviews.length ? reviews.map((r) =>
+          `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-color);">
+            <div><strong>🚌 ${r.spotName || 'Stop'} (${r.rating || 4}★)</strong> — ${r.review || ''} <span style="font-size:11px;color:var(--text-light);">by ${r.authorName || 'User'}</span></div>
+            <button class="btn btn-red" style="font-size:11px;padding:4px 8px;" onclick="adminDeleteBusStopReview('${r.id}')">Remove</button>
+          </div>`
+        ).join('') : 'No bus-stop reviews found.';
+      }
+
+      const anBox = document.getElementById('admin-analytics-box');
+      if (anBox) {
+        const completed = sessions.filter((s) => s.status === 'completed').length;
+        anBox.innerHTML = `
+          <div>• <strong>Registered Walkers Loaded:</strong> ${walkers.length}</div>
+          <div>• <strong>Completed Walking Sessions:</strong> ${completed} / ${sessions.length}</div>
+          <div>• <strong>Emergency Alerts Logged:</strong> ${alerts.length}</div>
+          <div>• <strong>Community Safety Reviews:</strong> ${reviews.length}</div>
+        `;
+      }
+
+      if (weights) {
+        if (document.getElementById('w-proximity') && weights.proximity != null) document.getElementById('w-proximity').value = weights.proximity;
+        if (document.getElementById('w-route') && weights.routeOverlap != null) document.getElementById('w-route').value = weights.routeOverlap;
+        if (document.getElementById('w-verified') && weights.verification != null) document.getElementById('w-verified').value = weights.verification;
+        if (document.getElementById('w-rating') && weights.rating != null) document.getElementById('w-rating').value = weights.rating;
+      }
+    }
+
+    async function adminToggleSessionFlag(sessionId, flagged) {
+      await window.SafeWalkFirebase.updateAdminSession(sessionId, { flagged });
+      await refreshAdminFirebaseData();
+    }
+    async function adminUpdateSos(alertId, status) {
+      await window.SafeWalkFirebase.updateEmergencyAlertStatus(alertId, status);
+      await refreshAdminFirebaseData();
+    }
+    async function adminDeleteBusStopReview(reviewId) {
+      await window.SafeWalkFirebase.adminDeleteReview(reviewId);
+      await refreshAdminFirebaseData();
+    }
+    async function saveAdminMatchingWeights() {
+      const msg = document.getElementById('admin-weights-msg');
+      if (!isFirebaseLive || !window.SafeWalkFirebase) return;
+      await window.SafeWalkFirebase.saveMatchingWeights({
+        proximity: Number(document.getElementById('w-proximity').value) || 0.25,
+        routeOverlap: Number(document.getElementById('w-route').value) || 0.20,
+        verification: Number(document.getElementById('w-verified').value) || 0.05,
+        rating: Number(document.getElementById('w-rating').value) || 0.03
+      });
+      if (msg) msg.innerText = '✓ Matching weights updated in Firestore!';
     }
 
     window.addEventListener('DOMContentLoaded', () => {

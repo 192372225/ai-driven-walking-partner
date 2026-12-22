@@ -15,6 +15,7 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated() && (
         request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
       );
@@ -166,10 +167,10 @@ service cloud.firestore {
                        request.resource.data.participantUids.size() <= 2 &&
                        request.resource.data.status == 'active';
       allow update: if isAuthenticated() &&
-                       request.auth.uid in resource.data.participantUids &&
+                       (request.auth.uid in resource.data.participantUids || isAdmin()) &&
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                          'status', 'endedAt', 'durationMinutes', 'distanceKm',
-                         'sharedWithContacts', 'updatedAt'
+                         'sharedWithContacts', 'flagged', 'adminNotes', 'updatedAt'
                        ]);
 
       // Route deviation telemetry (written by Cloud Functions only)
@@ -223,12 +224,43 @@ service cloud.firestore {
                        request.resource.data.authorUid == request.auth.uid &&
                        request.resource.data.rating >= 1 &&
                        request.resource.data.rating <= 5;
-      allow update: if isAuthenticated() &&
+      allow update: if (isAuthenticated() &&
                        isOwner(resource.data.authorUid) &&
                        request.resource.data.authorUid == resource.data.authorUid &&
                        request.resource.data.rating >= 1 &&
+                       request.resource.data.rating <= 5) || isAdmin();
+      allow delete: if (isAuthenticated() && isOwner(resource.data.authorUid)) || isAdmin();
+    }
+
+    // ─── Admins (Managed strictly via Admin SDK / Firebase Console) ──────────
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // ─── Bus Stops & Safety Reviews ──────────────────────────────────────────
+    match /bus_stops/{stopId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+
+    match /bus_stop_reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       request.resource.data.authorUid == request.auth.uid &&
+                       request.resource.data.rating >= 1 &&
                        request.resource.data.rating <= 5;
-      allow delete: if isAuthenticated() && isOwner(resource.data.authorUid);
+      allow update, delete: if (isAuthenticated() && isOwner(resource.data.authorUid)) || isAdmin();
+    }
+
+    match /user_ratings/{ratingId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       request.resource.data.fromUid == request.auth.uid &&
+                       request.resource.data.rating >= 1 &&
+                       request.resource.data.rating <= 5;
+      allow update, delete: if isAdmin();
     }
 
     // ─── Reports ─────────────────────────────────────────────────────────────
@@ -250,10 +282,11 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create: if isAuthenticated() &&
                        request.resource.data.uid == request.auth.uid;
-      // User can cancel/resolve their own alert
-      allow update: if isAuthenticated() &&
+      // User can cancel/resolve their own alert; Admin can monitor and update response status
+      allow update: if (isAuthenticated() &&
                        isOwner(resource.data.uid) &&
-                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt']);
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt'])) ||
+                       isAdmin();
     }
 
     // ─── Walking History ─────────────────────────────────────────────────────

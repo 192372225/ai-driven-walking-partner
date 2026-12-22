@@ -58,7 +58,11 @@ function startStaticServer(rootDir, port, label) {
   await startStaticServer('web', 5500, 'SafeWalk Desktop App');
   await startStaticServer('android_build/assets', 5501, 'SafeWalk Mobile UI');
 
-  console.log('\nOpening SafeWalk in your browser (Ctrl+C to stop)...');
-  exec('start "" "http://127.0.0.1:5500/"');
-  exec('start "" "http://127.0.0.1:5501/"');
+  const noOpen = process.argv.includes('--no-open');
+  console.log('\nSafeWalk servers ready! (Ctrl+C to stop)...');
+  if (!noOpen) {
+    console.log('Opening SafeWalk in your browser...');
+    exec('start "" "http://127.0.0.1:5500/"');
+    exec('start "" "http://127.0.0.1:5501/"');
+  }
 })();

@@ -11,6 +11,7 @@ import {
   doc,
   setDoc,
   addDoc,
+  getDoc,
   getDocs,
   query,
   where,
@@ -37,9 +38,26 @@ export const functions = getFunctions(firebaseApp, 'asia-south1');
 export async function signInFirebase(email: string, password: string) {
   const cred = await signInWithEmailAndPassword(auth, email, password);
   const token = await cred.user.getIdTokenResult();
+  let isAdmin = token.claims?.admin === true;
+  if (!isAdmin) {
+    try {
+      const adminSnap = await getDoc(doc(db, 'admins', cred.user.uid));
+      if (adminSnap.exists() && adminSnap.data()?.active !== false) isAdmin = true;
+    } catch {
+      // Ignore permission errors when user is not an admin
+    }
+  }
+  if (!isAdmin) {
+    try {
+      const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
+      if (userSnap.exists() && userSnap.data()?.role === 'admin') isAdmin = true;
+    } catch {
+      // Ignore read fallback errors
+    }
+  }
   return {
     user: cred.user,
-    isAdmin: token.claims?.admin === true || email.toLowerCase().includes('admin'),
+    isAdmin,
   };
 }
 

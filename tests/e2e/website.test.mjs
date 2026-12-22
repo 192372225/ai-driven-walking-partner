@@ -273,12 +273,12 @@ try {
     });
   }
 
-  for (let i = 0; i < 7; i++) {
-    await runner.runCase(`switchUserAdminPage toggle #${i + 1}`, async () => {
-      await driver.executeScript('switchUserAdminPage();');
-      const u = await driver.executeScript("return getComputedStyle(document.getElementById('screen-user')).display");
-      const a = await driver.executeScript("return getComputedStyle(document.getElementById('screen-admin')).display");
-      assert.ok(u !== 'none' || a !== 'none');
+  const adminTabs = ['overview', 'sessions', 'reports', 'reviews', 'analytics', 'settings', 'users'];
+  for (const at of adminTabs) {
+    await runner.runCase(`admin tab "${at}" activates #admin-tab-${at}-content`, async () => {
+      await driver.executeScript(`showAdminTab('${at}')`);
+      const disp = await driver.executeScript(`return getComputedStyle(document.getElementById('admin-tab-${at}-content')).display`);
+      assert.notEqual(disp, 'none');
     });
   }
 
@@ -287,10 +287,12 @@ try {
     const disp = await driver.executeScript("return getComputedStyle(document.getElementById('screen-login')).display");
     assert.notEqual(disp, 'none');
   });
-  await runner.runCase('re-login demoLogin("user") succeeds after logout', async () => {
-    await driver.executeScript("demoLogin('user')");
-    const disp = await driver.executeScript("return getComputedStyle(document.getElementById('screen-user')).display");
-    assert.notEqual(disp, 'none');
+  await runner.runCase('re-login demoLogin("user") enforces strict User/Admin role isolation', async () => {
+    await driver.executeScript("demoLogin('user'); openAdminPage(); switchUserAdminPage();");
+    const uDisp = await driver.executeScript("return getComputedStyle(document.getElementById('screen-user')).display");
+    const aDisp = await driver.executeScript("return getComputedStyle(document.getElementById('screen-admin')).display");
+    assert.notEqual(uDisp, 'none');
+    assert.equal(aDisp, 'none');
   });
 
   // ── Phase 6: Responsive Multi-Viewport & Runtime Integrity (50 checks) ──────

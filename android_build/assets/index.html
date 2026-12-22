@@ -1238,7 +1238,15 @@
       if (btn) { btn.classList.remove('active'); btn.innerText = '▶ Walk Sim'; }
     }
 
+    let currentIsAdmin = false;
+
     function switchView(viewName) {
+      if (viewName === 'admin' && !currentIsAdmin) {
+        viewName = 'dashboard';
+      }
+      if (currentIsAdmin && currentFbUser && viewName !== 'admin') {
+        viewName = 'admin';
+      }
       const views = ['dashboard', 'partners', 'friends', 'locations', 'history', 'safety', 'profile', 'admin'];
       views.forEach(v => {
         const el = document.getElementById(`${v}View`);
@@ -1487,8 +1495,12 @@
         if (!user) {
           currentUserProfile = null;
           activeSession = null;
+          currentIsAdmin = false;
           document.getElementById('headerAccountBtn').innerText = 'Sign In';
           document.getElementById('adminTabBtn').style.display = 'none';
+          document.querySelectorAll('#mainNavTabs .tab[data-view]').forEach(t => {
+            if (t.getAttribute('data-view') !== 'admin') t.style.display = 'block';
+          });
           document.getElementById('welcomeTitle').innerText = 'Welcome to SafeWalk';
           document.getElementById('welcomeSub').innerText = 'Sign in to start a tracked walking session or discover verified partners.';
           document.getElementById('welcomeActionBtn').innerText = 'Sign In';
@@ -1563,10 +1575,22 @@
           if (currentUserProfile.photoURL) document.getElementById('profileAvatarPreview').src = currentUserProfile.photoURL;
 
           const tokenRes = await user.getIdTokenResult();
-          const isAdmin = tokenRes.claims?.admin === true || currentUserProfile.role === 'admin';
+          let isAdmin = tokenRes.claims?.admin === true || currentUserProfile.role === 'admin';
+          if (!isAdmin) {
+            try {
+              const adminSnap = await fbDb.collection('admins').doc(user.uid).get();
+              if (adminSnap.exists && adminSnap.data()?.active !== false) isAdmin = true;
+            } catch (_) {}
+          }
+          currentIsAdmin = isAdmin;
           document.getElementById('adminTabBtn').style.display = isAdmin ? 'block' : 'none';
-
-          if (currentUserProfile.profileCompleted !== true) {
+          document.querySelectorAll('#mainNavTabs .tab[data-view]').forEach(t => {
+            const v = t.getAttribute('data-view');
+            if (v !== 'admin') t.style.display = isAdmin ? 'none' : 'block';
+          });
+          if (isAdmin) {
+            switchView('admin');
+          } else if (currentUserProfile.profileCompleted !== true) {
             document.getElementById('profSaveMsg').innerText = 'Please complete your profile & walking preferences.';
             openAccountModal();
           }
